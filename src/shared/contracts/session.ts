@@ -6,7 +6,7 @@ export interface SessionChannel extends Record<string, unknown> {
 }
 export interface ViewerSession {
   screenshotNameFormat?: string; recordingNameFormat?: string;
-  channels: SessionChannel[]; selectedUid: string | null; layout: Layout;
+  channels: SessionChannel[]; selectedUid: string | null; chatUid?: string | null; layout: Layout;
   chatOpen: boolean; screenLocked: boolean; mainOnly: boolean;
   masterVolume: number; chatSide: 'left' | 'right'; shortcutsEnabled: boolean; powerRewards?: boolean; chatTimestamps?: boolean; rewindBar?: boolean; autoWide?: boolean;
 }

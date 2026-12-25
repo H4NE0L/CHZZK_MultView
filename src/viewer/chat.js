@@ -12,8 +12,20 @@ export const chat = {create(context) {
     context.onUpdated?.();
   }
   function updateChat() {
-    const uid = context.state.selectedUid;
-    const selected = context.state.channels.find(c => c.uid === uid);
+    const requestedUid = context.state.chatUid || context.state.selectedUid;
+    let selected = context.state.channels.find(c => c.uid === requestedUid);
+    if(!selected && context.state.selectedUid){
+      selected=context.state.channels.find(c=>c.uid===context.state.selectedUid);
+      context.state.chatUid=selected?.uid||null;
+    }
+    const uid = selected?.uid || null;
+    const targetSelect=context.chatPanel.querySelector('#chatTargetSelect');
+    if(targetSelect){
+      const options=context.state.channels.map(channel=>({uid:channel.uid,label:channel.name||channel.title||channel.uid}));
+      targetSelect.replaceChildren(...options.map(option=>{const node=document.createElement('option');node.value=option.uid;node.textContent=option.label;return node;}));
+      targetSelect.value=uid||'';
+      targetSelect.disabled=options.length===0;
+    }
 
 
     if (context.state.chatOpen === false || !selected) {
@@ -48,7 +60,7 @@ export const chat = {create(context) {
       };
     }
 
-    const channel = context.state.channels.find(c => c.uid === uid);
+    const channel = selected;
     const timestampQuery=context.state.chatTimestamps===true?'&cz_timestamps=1':'';
     const target = channel?.type === "video"
       ? `${channel.url}${channel.url.includes("?") ? "&" : "?"}multiview=chat${timestampQuery}`
@@ -56,6 +68,7 @@ export const chat = {create(context) {
 
     // Only reload chat when the selected channel changes.
     if (context.chatFrame.dataset.uid !== uid) {
+      console.info("[CZ-CHAT] 채팅 프레임 연결", {uid});
       context.chatFrame.dataset.uid = uid;
       context.chatFrame.dataset.playerReady = 'false';
       context.chatFrame.src = target;

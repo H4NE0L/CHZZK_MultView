@@ -144,20 +144,21 @@ export function create(context: LayoutContext) {
       // moving a maximized browser between different monitors automatically
       // resizes the tiles to fit the new screen.
       const count = Math.min(state.channels.length, 9);
+      const verticalSpace = rect.width < 820 || rect.width < rect.height * 1.25;
       let cols = 1;
       let rows = 1;
       if (count >= 7) {
         cols = 3;
         rows = 3;
       } else if (count >= 5) {
-        cols = 3;
-        rows = 2;
+        cols = verticalSpace ? 2 : 3;
+        rows = verticalSpace ? 3 : 2;
       } else if (count >= 3) {
         cols = 2;
         rows = 2;
       } else if (count === 2) {
-        cols = 2;
-        rows = 1;
+        cols = verticalSpace ? 1 : 2;
+        rows = verticalSpace ? 2 : 1;
       }
       const cellW = Math.max(1, (rect.width - gap * (cols - 1)) / cols);
       const cellH = Math.max(1, (rect.height - gap * (rows - 1)) / rows);

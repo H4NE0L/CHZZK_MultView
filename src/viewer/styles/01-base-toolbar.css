@@ -252,3 +252,7 @@ select:hover {
         transform: translateX(0);
     }
 }
+
+/* Prevent toolbar labels from overflowing when the page viewport narrows. */
+.mv-toolbar button, .mv-toolbar select { min-width:0; max-width:100%; }
+.toolbar-left > *, .toolbar-right > * { flex-shrink:1; }

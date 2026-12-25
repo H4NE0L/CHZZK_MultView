@@ -28,6 +28,10 @@ export const html = `
         <div class="toolbar-center" aria-hidden="true"></div>
 
         <div class="toolbar-right">
+          <button id="refreshTilesBtn" class="accent" type="button"
+            title="타일 새로고침" aria-label="타일 새로고침">↻
+          </button>
+
           <details id="syncManager" class="volume-manager sync-manager">
             <summary>싱크<span id="syncBadge" class="sync-badge" hidden></span></summary>
             <div class="volume-manager-panel sync-panel">
@@ -63,12 +67,24 @@ export const html = `
               <div id="tileVolumeList" class="tile-volume-list"></div>
             </div>
           </details>
+                    
           <div id="layoutToggle" class="layout-toggle" role="group" aria-label="레이아웃">
             <button type="button" class="layout-toggle-btn" data-layout="grid" title="그리드 배치 · 단축키 G" aria-keyshortcuts="G">그리드</button>
             <button type="button" class="layout-toggle-btn" data-layout="main-sub" title="레이드 배치 · 단축키 G" aria-keyshortcuts="G">레이드</button>
           </div>
-          <button id="chatSideBtn" class="icon-btn" type="button"></button>
-          <button id="chatToggleBtn" title="채팅 닫기/열기 · 단축키 C" aria-keyshortcuts="C">채팅 닫기</button>
+
+          <div id="chatToggleGroup" class="layout-toggle" role="group" aria-label="채팅 표시">
+            <button
+              id="chatToggleBtn"
+              class="layout-toggle-btn"
+              type="button"
+              title="채팅 켜기/끄기 · 단축키 C"
+              aria-label="채팅"
+              aria-keyshortcuts="C"
+              aria-pressed="true">채팅
+            </button>
+          </div>
+
           <details id="settingsManager" class="viewer-settings">
             <summary title="설정">⚙ 설정</summary>
             <div class="settings-panel"><strong>설정</strong>
@@ -89,7 +105,7 @@ export const html = `
               <section id="settingsMultiviewPanel" role="tabpanel" aria-labelledby="settingsMultiviewTab" data-settings-panel="multiview" hidden>                <div class="settings-feature">
                 <label class="settings-option"><span>멀티뷰 단축키 사용</span><span class="settings-switch"><input id="shortcutsEnabled" type="checkbox" role="switch" aria-label="멀티뷰 단축키 사용" aria-describedby="shortcutsDescription"><span class="settings-switch-track" aria-hidden="true"></span></span></label>
                 <p id="shortcutsDescription">즐겨찾기·화면 잠금·상단바·소리·배치·채팅 및 방향키 단축키를 켜거나 끕니다. 스크린샷 S와 녹화 R은 항상 사용할 수 있습니다.</p>
-              </div><div class="settings-feature"><button id="settingsLayoutBtn" type="button">그리드 / 레이드 전환</button><p>현재 방송 목록과 음량을 유지하며 배치를 전환합니다.</p></div><div class="settings-feature"><button id="settingsScreenLockBtn" type="button">플레이어 조작 잠금 전환</button><p>플레이어의 클릭 조작을 잠그거나 해제합니다.</p></div></section>
+              </div></section>
               <section id="settingsPlayerPanel" role="tabpanel" aria-labelledby="settingsPlayerTab" data-settings-panel="player" hidden><div class="settings-feature"><label class="settings-option"><span>되감기 바 표시</span><span class="settings-switch"><input id="rewindBarEnabled" type="checkbox" role="switch" aria-label="되감기 바 표시"><span class="settings-switch-track" aria-hidden="true"></span></span></label><p>멀티뷰의 방송 재생 위치 조절 바를 표시합니다. 방향키와 싱크 조절은 유지됩니다.</p></div><div class="settings-feature"><label class="settings-option"><span>자동 넓은 화면</span><span class="settings-switch"><input id="autoWideEnabled" type="checkbox" role="switch" aria-label="자동 넓은 화면"><span class="settings-switch-track" aria-hidden="true"></span></span></label><p>라이브·다시보기 진입 시 넓은 화면을 자동 적용합니다. 끄면 현재 화면 모드를 강제로 바꾸지 않습니다.</p></div>
                 <div class="settings-feature">
                 <label class="settings-option" for="recordingProfile"><span>녹화 품질</span><select id="recordingProfile"><option value="balanced">저부하 · 최대 720p / 30fps</option><option value="original">원본 해상도 / 프레임</option></select></label>
@@ -107,7 +123,7 @@ export const html = `
                 <div class="settings-option"><label for="importantChatEnabled">채팅 모아보기 사용</label><div class="settings-option-actions"><label class="settings-switch"><input id="importantChatEnabled" type="checkbox" role="switch" aria-label="채팅 모아보기 사용" aria-describedby="importantChatDescription"><span class="settings-switch-track" aria-hidden="true"></span></label></div></div>
                 <p id="importantChatDescription">주요 사용자의 채팅을 별도 영역에 모아 표시합니다.</p>
               </div>
-                <div class="settings-feature"><label class="settings-option"><span>채팅창 펼치기</span><span class="settings-switch"><input id="settingsChatOpenEnabled" type="checkbox" role="switch" aria-label="채팅창 펼치기"><span class="settings-switch-track" aria-hidden="true"></span></span></label><p>끄면 채팅창을 접습니다. 상단 채팅 버튼과 같은 설정입니다.</p></div><div class="settings-feature"><label class="settings-option" for="settingsChatSide"><span>채팅창 위치</span><select id="settingsChatSide"><option value="left">왼쪽</option><option value="right">오른쪽</option></select></label></div><div class="settings-feature"><button id="openChatSettingsBtn" type="button">채팅 세부 설정</button><p>기본 채팅의 배지·타임스탬프와 모아보기 수집 설정을 관리합니다.</p></div></section>
+                <p>채팅 열기·위치 변경·대상 방송·세부 설정은 채팅 패널 상단에서 관리합니다.</p></section>
             </div>
           </details>
         </div>
@@ -122,6 +138,13 @@ export const html = `
         <div id="videoGrid" class="video-grid"></div>
 
         <aside id="chatPanel" class="chat-panel">
+          <header class="chat-control-head">
+            <label class="chat-target-label" for="chatTargetSelect">채팅 대상</label>
+            <select id="chatTargetSelect" aria-label="채팅을 표시할 방송"></select>
+            <button id="chatSideBtn" class="icon-btn" type="button" title="채팅 위치 변경" aria-label="채팅 위치 변경"></button>
+            <button id="chatOpenChannelBtn" class="icon-btn" type="button" title="대상 방송 새 창으로 열기" aria-label="대상 방송 새 창으로 열기">↗</button>
+            <button id="chatSettingsBtn" class="icon-btn" type="button" title="채팅 설정" aria-label="채팅 설정">⚙</button>
+          </header>
           <div class="chat-frame-wrap">
             <div id="chatEmpty" class="chat-empty">
               메인 방송을 선택하면<br>실제 CHZZK 채팅을 불러옵니다.

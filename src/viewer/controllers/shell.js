@@ -87,10 +87,17 @@ export function create(context) {
   function setChatOpen(open) {
     const {state,ui}=context;
     if (!ui) return;
+
     state.chatOpen = !!open;
     ui.classList.toggle("chat-closed", !state.chatOpen);
+
     const btn = ui.querySelector("#chatToggleBtn");
-    if (btn) {btn.textContent = state.chatOpen ? "채팅 닫기" : "채팅 열기";btn.title=btn.textContent+" · 단축키 C";}
+    if (btn) {
+      btn.classList.toggle("active", state.chatOpen);
+      btn.title = (state.chatOpen ? "채팅 닫기" : "채팅 열기") + " · 단축키 C";
+      btn.setAttribute("aria-pressed", String(state.chatOpen));
+    }
+
     updateChat();
     resizeFixedAspectGrid();
     saveState();

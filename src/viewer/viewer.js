@@ -57,7 +57,7 @@ import {create as createChannelList} from './controllers/channel-list.js';
     scope.add(()=>importantChat.dispose());
     scope.frame(()=>{mvResizeObserver.observe(videoGrid);mvResizeObserver.observe(ui);});
     bindControls({mediaTools,get state(){return state;},ui,addFromInput,clearAll,favoriteController,toggleToolbar,toggleChat,toggleChatSide,toggleScreenLock,scope,saveState,syncShortcutSettings,
-      importantChat,powerDiagnostics,volumePanel,renderSyncUI,resetAllSync,adjustSync,resetSync,moveSelectedToFront,applyLayout,
+      importantChat,powerDiagnostics,volumePanel,updateChat,showNotice,renderSyncUI,resetAllSync,adjustSync,resetSync,moveSelectedToFront,applyLayout,
       updateLayoutToggle,refreshFavoriteList,refreshChannelManager,setChatOpen,setChatSide,setScreenLock,updateToolbarToggleUI,syncVolumeUI});
   }
 

@@ -1,7 +1,7 @@
 import {bind as bindSettings} from '../settings';
 export function bind(context) {
   const {ui,mediaTools,addFromInput,clearAll,favoriteController,toggleToolbar,toggleChat,toggleChatSide,toggleScreenLock,scope,saveState,syncShortcutSettings,
-    importantChat,powerDiagnostics,volumePanel,renderSyncUI,resetAllSync,adjustSync,resetSync,moveSelectedToFront,applyLayout,
+    importantChat,powerDiagnostics,volumePanel,showNotice,renderSyncUI,resetAllSync,adjustSync,resetSync,moveSelectedToFront,applyLayout,
     updateLayoutToggle,refreshFavoriteList,refreshChannelManager,setChatOpen,setChatSide,setScreenLock,updateToolbarToggleUI,syncVolumeUI}=context;
     ui.querySelector("#addBtn").addEventListener("click", addFromInput);
     ui.querySelector("#clearBtn").addEventListener("click", clearAll);
@@ -10,9 +10,37 @@ export function bind(context) {
     ui.querySelector("#collapseBtn").addEventListener("click", toggleToolbar);
     ui.querySelector("#chatToggleBtn").addEventListener("click", toggleChat);
     ui.querySelector("#chatSideBtn").addEventListener("click", toggleChatSide);
+    ui.querySelector("#chatTargetSelect").addEventListener("change",event=>{
+      context.state.chatUid=event.target.value||context.state.selectedUid;
+      console.info("[CZ-CHAT] 채팅 대상 변경", {uid:context.state.chatUid});
+      context.updateChat?.();
+      importantChat.sync(true);
+      saveState();
+    });
+    ui.querySelector("#chatSettingsBtn").addEventListener("click",()=>importantChat.openSettings('native'));
+    ui.querySelector("#chatOpenChannelBtn").addEventListener("click",()=>{
+      const uid=context.state.chatUid||context.state.selectedUid;
+      const channel=context.state.channels.find(item=>item.uid===uid);
+      if(!channel)return;
+      const url=channel.type==="video"?channel.url:`https://chzzk.naver.com/live/${encodeURIComponent(channel.sourceId||channel.uid)}`;
+      window.open(url,"_blank","noopener");
+      console.info("[CZ-CHAT] 대상 방송 새 창 열기", {uid});
+    });
+    ui.querySelector("#refreshTilesBtn").addEventListener("click",()=>{
+      if(mediaTools.hasRecordings()){showNotice("녹화 중에는 타일을 새로고침할 수 없습니다. 녹화를 종료한 뒤 다시 시도해주세요.");return;}
+      const frames=[...ui.querySelectorAll("#videoGrid .video-tile iframe")];
+      if(!frames.length)return;
+      console.info("[CZ-MULTIVIEW] 전체 타일 새로고침 시작", {count:frames.length});
+      for(const frame of frames){
+        if(!frame.src || frame.src==="about:blank")continue;
+        const src=frame.src;
+        frame.dataset.playerReady="false";
+        frame.src=src;
+      }
+      console.info("[CZ-MULTIVIEW] 전체 타일 새로고침 요청 완료", {count:frames.length});
+    });
     ui.querySelector("#screenLockBtn").addEventListener("click", toggleScreenLock);
-    bindSettings({root:ui,get state(){return context.state;},scope,save:saveState,syncShortcuts:syncShortcutSettings,setChatOpen,setChatSide,
-      openChatSettings:()=>importantChat.openSettings('native'),openPowerDiagnostics:()=>powerDiagnostics.open()});
+    bindSettings({root:ui,get state(){return context.state;},scope,save:saveState,syncShortcuts:syncShortcutSettings,openPowerDiagnostics:()=>powerDiagnostics.open()});
     volumePanel.bind();
 
     // Only one of the sync / volume panels is open at a time (both are right-aligned).
