@@ -135,8 +135,25 @@
       context.onUpdated?.();
     }
     function updateChat() {
-      const uid = context.state.selectedUid;
-      const selected = context.state.channels.find((c) => c.uid === uid);
+      const requestedUid = context.state.chatUid || context.state.selectedUid;
+      let selected = context.state.channels.find((c) => c.uid === requestedUid);
+      if (!selected && context.state.selectedUid) {
+        selected = context.state.channels.find((c) => c.uid === context.state.selectedUid);
+        context.state.chatUid = selected?.uid || null;
+      }
+      const uid = selected?.uid || null;
+      const targetSelect = context.chatPanel.querySelector("#chatTargetSelect");
+      if (targetSelect) {
+        const options = context.state.channels.map((channel2) => ({ uid: channel2.uid, label: channel2.name || channel2.title || channel2.uid }));
+        targetSelect.replaceChildren(...options.map((option) => {
+          const node = document.createElement("option");
+          node.value = option.uid;
+          node.textContent = option.label;
+          return node;
+        }));
+        targetSelect.value = uid || "";
+        targetSelect.disabled = options.length === 0;
+      }
       if (context.state.chatOpen === false || !selected) {
         releaseChat();
         if (context.state.chatOpen === false) return;
@@ -168,10 +185,11 @@
           }
         };
       }
-      const channel = context.state.channels.find((c) => c.uid === uid);
+      const channel = selected;
       const timestampQuery = context.state.chatTimestamps === true ? "&cz_timestamps=1" : "";
       const target = channel?.type === "video" ? `${channel.url}${channel.url.includes("?") ? "&" : "?"}multiview=chat${timestampQuery}` : `https://chzzk.naver.com/live/${encodeURIComponent(channel?.sourceId || uid)}/chat?multiview=1${timestampQuery}`;
       if (context.chatFrame.dataset.uid !== uid) {
+        console.info("[CZ-CHAT] 채팅 프레임 연결", { uid });
         context.chatFrame.dataset.uid = uid;
         context.chatFrame.dataset.playerReady = "false";
         context.chatFrame.src = target;
@@ -1579,204 +1597,6 @@
     return `rgb(${rgb.map((value) => Math.ceil(value + (255 - value) * high)).join(", ")})`;
   }
 
-  // src/viewer/chat-capture.ts
-  function createChatCapture(context) {
-    const urls = new ObjectURLs(), dialog = document.createElement("dialog");
-    dialog.className = "ic-capture-dialog";
-    dialog.setAttribute("aria-label", "모아보기 채팅 캡처");
-    dialog.innerHTML = '<header><strong>채팅 캡처</strong><button type="button" class="ic-capture-close" aria-label="캡처 닫기">✕</button></header><p>저장할 메시지를 선택하세요. 현재 수집된 목록을 기준으로 저장합니다.</p><div class="ic-capture-tools"><button type="button" class="ic-capture-all">전체 선택</button><button type="button" class="ic-capture-none">선택 해제</button></div><div class="ic-capture-list"></div><p class="ic-capture-status" role="status"></p><button type="button" class="ic-capture-save">PNG 저장</button>';
-    context.host.appendChild(dialog);
-    const query = (selector) => dialog.querySelector(selector);
-    const save = query(".ic-capture-save"), list = query(".ic-capture-list"), status = query(".ic-capture-status");
-    let snapshot = [], disposed = false, busy = false, controller = null;
-    const checked = () => [...list.querySelectorAll("input:checked")].map((input) => Number(input.value));
-    function update() {
-      const count = checked().length;
-      status.textContent = `${snapshot.length}개 중 ${count}개 선택`;
-      save.disabled = busy || !count;
-    }
-    function choose(on) {
-      list.querySelectorAll("input").forEach((input) => input.checked = on);
-      update();
-    }
-    query(".ic-capture-all").onclick = () => choose(true);
-    query(".ic-capture-none").onclick = () => choose(false);
-    list.onchange = update;
-    query(".ic-capture-close").onclick = () => dialog.close();
-    dialog.addEventListener("close", () => controller?.abort());
-    async function image(source, signal) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        let finished = false;
-        const finish = (value) => {
-          if (finished) return;
-          finished = true;
-          clearTimeout(timer);
-          signal.removeEventListener("abort", abort);
-          img.onload = img.onerror = null;
-          if (!value) img.removeAttribute("src");
-          resolve(value);
-        };
-        const abort = () => finish(null), timer = setTimeout(abort, 2500);
-        signal.addEventListener("abort", abort, { once: true });
-        img.crossOrigin = "anonymous";
-        img.referrerPolicy = "no-referrer";
-        img.onload = () => finish(img);
-        img.onerror = () => finish(null);
-        if (signal.aborted) abort();
-        else img.src = source;
-      });
-    }
-    function svgSource(badge) {
-      if (!badge.svg) return "";
-      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-      svg.setAttribute("viewBox", badge.svg.viewBox);
-      svg.setAttribute("width", "20");
-      svg.setAttribute("height", "20");
-      svg.style.color = badge.svg.color;
-      for (const shape of badge.svg.shapes) {
-        const node = document.createElementNS(svg.namespaceURI, shape.tag);
-        for (const [key, value] of Object.entries(shape.attrs)) node.setAttribute(key, value);
-        svg.appendChild(node);
-      }
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(new XMLSerializer().serializeToString(svg));
-    }
-    async function exportPNG(items, signal) {
-      const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-      if (!ctx) throw Error("이미지 생성을 지원하지 않습니다.");
-      const width = 640, padding = 20, lineHeight = 24;
-      const draws = [];
-      let y = 56, x = padding;
-      const font = (bold, size = 13) => `${bold ? "700" : "400"} ${size}px sans-serif`;
-      function text(value, color, bold = false, size = 13) {
-        ctx.font = font(bold, size);
-        for (const char of value) {
-          if (char === "\n") {
-            x = padding;
-            y += lineHeight;
-            continue;
-          }
-          const w = ctx.measureText(char).width;
-          if (x + w > width - padding) {
-            x = padding;
-            y += lineHeight;
-          }
-          draws.push({ text: char, color, bold, size, x, y, width: w });
-          x += w;
-        }
-      }
-      function picture(source, alt, size = 20) {
-        if (!source) {
-          text(alt, "#c7d2df");
-          return;
-        }
-        if (x + size > width - padding) {
-          x = padding;
-          y += lineHeight;
-        }
-        draws.push({ source, text: alt, color: "#c7d2df", bold: false, size: 13, x, y, width: size });
-        x += size + 3;
-      }
-      for (const item of items) {
-        x = padding;
-        if (context.showTime() && item.time !== null) text(new Date(item.time).toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false }) + " ", "#fffafa", false, 10.4);
-        if (!context.hideBadges()) for (const badge of item.badges) picture(badge.src || svgSource(badge), badge.alt, 16);
-        text(item.name, readableChatColor(item.nameColor || "#c7ddff"), true);
-        if (!context.hideBadges()) for (const badge of item.badgesAfter) picture(badge.src || svgSource(badge), badge.alt, 16);
-        text(" ", "#fffafa");
-        for (const part of item.segments) if (part.type === "image") picture(part.src, part.alt);
-        else text(part.text, readableChatColor(item.bodyColor || "#e4e9ef"));
-        y += lineHeight + 8;
-      }
-      const height = y + padding;
-      if (height > 16e3) throw Error("선택한 내용이 너무 깁니다. 메시지를 나누어 저장해 주세요.");
-      const sources = [...new Set(draws.flatMap((draw) => draw.source ? [draw.source] : []))].slice(0, 80), images = /* @__PURE__ */ new Map();
-      await Promise.all(Array.from({ length: Math.min(4, sources.length) }, async () => {
-        while (sources.length && !signal.aborted) {
-          const src = sources.shift(), img = await image(src, signal);
-          if (img) images.set(src, img);
-        }
-      }));
-      if (signal.aborted) throw new DOMException("캡처 취소", "AbortError");
-      canvas.width = width;
-      canvas.height = height;
-      ctx.fillStyle = "#1b1d20";
-      ctx.fillRect(0, 0, width, height);
-      ctx.fillStyle = "#fffafa";
-      ctx.font = "700 15px sans-serif";
-      ctx.fillText(`주요 채팅 · ${items.length}개`, padding, 30);
-      let missing = false;
-      for (const draw of draws) {
-        ctx.font = font(draw.bold, draw.size);
-        ctx.fillStyle = draw.color;
-        const img = draw.source ? images.get(draw.source) : null;
-        if (img) ctx.drawImage(img, draw.x, draw.y - 16, draw.width, draw.width);
-        else if (draw.source) {
-          missing = true;
-          ctx.save();
-          ctx.beginPath();
-          ctx.rect(draw.x, draw.y - 16, draw.width, 20);
-          ctx.clip();
-          ctx.fillText(draw.text || "◇", draw.x, draw.y);
-          ctx.restore();
-        } else ctx.fillText(draw.text || "", draw.x, draw.y);
-      }
-      const blob = await new Promise((resolve, reject) => canvas.toBlob((value) => value ? resolve(value) : reject(Error("PNG 생성에 실패했습니다.")), "image/png"));
-      canvas.width = canvas.height = 0;
-      images.clear();
-      return { blob, missing };
-    }
-    save.onclick = async () => {
-      if (busy) return;
-      const items = checked().map((index) => snapshot[index]).filter(Boolean);
-      if (!items.length) return;
-      busy = true;
-      update();
-      status.textContent = "이미지 생성 중…";
-      controller = new AbortController();
-      try {
-        const { blob, missing } = await exportPNG(items, controller.signal);
-        if (disposed || controller.signal.aborted) return;
-        const link = document.createElement("a");
-        link.href = urls.create(blob, 3e4).url;
-        link.download = `CHZZK-chat-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}.png`;
-        link.click();
-        context.notify(missing ? "저장했습니다. 불러오지 못한 이미지는 대체 표시했습니다." : "채팅 캡처를 저장했습니다.");
-        dialog.close();
-      } catch (error) {
-        if (!disposed && error.name !== "AbortError") {
-          status.textContent = error.message;
-          context.notify(status.textContent);
-        }
-      } finally {
-        busy = false;
-        if (!disposed) save.disabled = !checked().length;
-      }
-    };
-    return { open() {
-      if (disposed || busy) return;
-      snapshot = context.getItems();
-      list.replaceChildren();
-      snapshot.forEach((item, index) => {
-        const label = document.createElement("label"), input = document.createElement("input"), text = document.createElement("span");
-        input.type = "checkbox";
-        input.value = String(index);
-        input.checked = true;
-        text.textContent = `${item.name}  ${item.text}`;
-        label.append(input, text);
-        list.append(label);
-      });
-      update();
-      if (!dialog.open) dialog.showModal();
-    }, dispose() {
-      disposed = true;
-      controller?.abort();
-      urls.dispose();
-      dialog.remove();
-      snapshot = [];
-    } };
-  }
-
   // src/viewer/chat-renderer.ts
   function create(list) {
     const PAGE = 300;
@@ -1936,19 +1756,23 @@
     panel.className = "important-chat-panel";
     panel.setAttribute("aria-label", "주요 채팅");
     panel.dataset.collapsed = "true";
-    panel.innerHTML = '<header class="ic-heading"><button type="button" class="ic-toggle" aria-expanded="false" aria-controls="cz-collected-chat-body">주요 채팅</button><span class="ic-summary" aria-label="수집된 사용자와 채팅 수"></span><button type="button" class="ic-header-capture" title="채팅 캡처" aria-label="채팅 캡처"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 7h4l2-3h4l2 3h4v13H4Z"/><circle cx="12" cy="13" r="4"/></svg></button><button type="button" class="ic-header-settings" title="채팅 설정" aria-label="채팅 설정"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m9 3-.5 2-2 1-2-.5-2 3 1.5 1.5v3L2.5 15l2 3 2-.5 2 1 .5 2h4l.5-2 2-1 2 .5 2-3-1.5-1.5v-3L20 9l-2-3-2 .5-2-1-.5-2Z"/><circle cx="11.5" cy="12" r="3"/></svg></button></header><div id="cz-collected-chat-body" class="ic-body"><div class="ic-list" tabindex="0" role="region" aria-label="수집된 채팅 목록"></div></div><div class="ic-resizer" role="separator" aria-label="주요 채팅 영역 높이" aria-orientation="horizontal" tabindex="0"></div><dialog class="ic-dialog" aria-labelledby="icSettingsTitle"><header><strong id="icSettingsTitle">채팅 설정</strong><button class="ic-settings-close" type="button" aria-label="채팅 설정 닫기">✕</button></header><div class="ic-settings"><div class="ic-settings-tabs" role="tablist" aria-label="채팅 설정 대상"><button type="button" class="ic-tab" id="icNativeTab" role="tab" data-tab="native" aria-controls="icNativeSettings" aria-selected="false">기본 채팅</button><button type="button" class="ic-tab" id="icCollectedTab" role="tab" data-tab="collected" aria-controls="icCollectedSettings" aria-selected="true">모아보기</button></div><section id="icNativeSettings" class="ic-native-settings" role="tabpanel" aria-labelledby="icNativeTab" hidden><p>배지 표시는 기본 채팅에만 적용합니다. 타임스탬프는 기본 채팅과 모아보기에 함께 적용합니다.</p><div class="ic-native-options"></div>              <div class="settings-feature">                <label class="settings-option"><span>채팅 타임스탬프 <span class="settings-experimental">(실험)</span></span><span class="settings-switch"><input id="chatTimestampsEnabled" type="checkbox" role="switch" aria-label="채팅 타임스탬프" aria-describedby="chatTimestampsDescription"><span class="settings-switch-track" aria-hidden="true"></span></span></label>                <p id="chatTimestampsDescription">기본 OFF입니다. 켜면 확인 가능한 원본 작성 시각만 표시합니다. OFF 시 시각 읽기와 표시를 중단하며 채팅 모아보기 기록은 유지합니다.</p>              </div></section><section id="icCollectedSettings" class="ic-collected-settings" role="tabpanel" aria-labelledby="icCollectedTab"><strong class="ic-settings-heading">표시</strong><div class="ic-collected-display-options"></div><strong class="ic-settings-heading">자동 수집</strong><div class="ic-options"></div><p class="ic-role-help">원본 프로필의 역할 정보와 배지·표식을 우선 확인하고, 채팅 본문의 주황·파랑·초록색을 보조 기준으로 사용합니다. 닉네임 색은 사용하지 않습니다.</p><form class="ic-form"><input class="ic-name" maxlength="40" placeholder="추가할 닉네임" aria-label="주요 채팅 사용자 닉네임"><button type="submit">추가</button></form><div class="ic-names"></div><form class="ic-exclude-form"><input class="ic-exclude-name" maxlength="40" placeholder="제외할 닉네임" aria-label="수집에서 제외할 닉네임"><button type="submit">제외</button></form><div class="ic-excluded-names ic-names"></div><p class="ic-exclude-help">제외 목록은 자동 포함·추가 목록보다 우선합니다.</p><footer class="ic-settings-footer"><button class="ic-clear" type="button">수집된 내용 초기화</button><details class="ic-debug"><summary>수집 점검</summary><p class="ic-diagnostics"></p><button class="ic-copy-diagnostics" type="button">점검 정보 복사</button></details></footer></section></div></dialog>';
+    panel.innerHTML = '<header class="ic-heading"><span class="ic-summary" role="button" tabindex="0" aria-label="모아보기 펼치기/접기" aria-expanded="false"></span></header><div id="cz-collected-chat-body" class="ic-body"><div class="ic-list" tabindex="0" role="region" aria-label="수집된 채팅 목록"></div></div><div class="ic-resizer" role="separator" aria-label="주요 채팅 영역 높이" aria-orientation="horizontal" tabindex="0"></div><dialog class="ic-dialog" aria-labelledby="icSettingsTitle"><header><strong id="icSettingsTitle">채팅 설정</strong><button class="ic-settings-close" type="button" aria-label="채팅 설정 닫기">✕</button></header><div class="ic-settings"><div class="ic-settings-tabs" role="tablist" aria-label="채팅 설정 대상"><button type="button" class="ic-tab" id="icNativeTab" role="tab" data-tab="native" aria-controls="icNativeSettings" aria-selected="false">기본 채팅</button><button type="button" class="ic-tab" id="icCollectedTab" role="tab" data-tab="collected" aria-controls="icCollectedSettings" aria-selected="true">모아보기</button></div><section id="icNativeSettings" class="ic-native-settings" role="tabpanel" aria-labelledby="icNativeTab" hidden><p>배지 표시는 기본 채팅에만 적용합니다. 타임스탬프는 기본 채팅과 모아보기에 함께 적용합니다.</p><div class="ic-native-options"></div><div class="settings-feature"><label class="settings-option"><span>채팅 타임스탬프 <span class="settings-experimental">(실험)</span></span><span class="settings-switch"><input id="chatTimestampsEnabled" type="checkbox" role="switch" aria-label="채팅 타임스탬프" aria-describedby="chatTimestampsDescription"><span class="settings-switch-track" aria-hidden="true"></span></span></label><p id="chatTimestampsDescription">기본 OFF입니다. 켜면 확인 가능한 원본 작성 시각만 표시합니다. OFF 시 시각 읽기와 표시를 중단하며 채팅 모아보기 기록은 유지합니다.</p></div></section><section id="icCollectedSettings" class="ic-collected-settings" role="tabpanel" aria-labelledby="icCollectedTab"><strong class="ic-settings-heading">표시</strong><div class="ic-collected-display-options"></div><strong class="ic-settings-heading">자동 수집</strong><div class="ic-options"></div><p class="ic-role-help">원본 프로필의 역할 정보와 배지·표식을 우선 확인하고, 채팅 본문의 주황·파랑·초록색을 보조 기준으로 사용합니다. 닉네임 색은 사용하지 않습니다.</p><form class="ic-form"><input class="ic-name" maxlength="40" placeholder="추가할 닉네임" aria-label="주요 채팅 사용자 닉네임"><button type="submit">추가</button></form><div class="ic-names"></div><form class="ic-exclude-form"><input class="ic-exclude-name" maxlength="40" placeholder="제외할 닉네임" aria-label="수집에서 제외할 닉네임"><button type="submit">제외</button></form><div class="ic-excluded-names ic-names"></div><p class="ic-exclude-help">제외 목록은 자동 포함·추가 목록보다 우선합니다.</p><footer class="ic-settings-footer"><button class="ic-clear" type="button">수집된 내용 초기화</button><details class="ic-debug"><summary>수집 점검</summary><p class="ic-diagnostics"></p><button class="ic-copy-diagnostics" type="button">점검 정보 복사</button></details></footer></section></div></dialog>';
     chatPanel.insertBefore(panel, chatPanel.querySelector(".chat-frame-wrap"));
     const dialog = panel.querySelector(".ic-dialog"), $ = (selector) => panel.querySelector(selector) || dialog.querySelector(selector), handle = $(".ic-resizer");
     chatPanel.appendChild(dialog);
     const renderer = create($(".ic-list"));
-    const capture = createChatCapture({ host: chatPanel, getItems: () => model.items, hideBadges: () => filter.hideBadges, showTime: () => getState().chatTimestamps === true, notify });
-    $(".ic-header-capture").onclick = () => capture.open();
-    $(".ic-toggle").title = "접혀 있어도 주요 채팅은 계속 수집됩니다";
-    $(".ic-toggle").onclick = () => {
+    $(".ic-summary").title = "접혀 있어도 주요 채팅은 계속 수집됩니다";
+    $(".ic-summary").onkeydown = (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        $(".ic-summary").click();
+      }
+    };
+    $(".ic-summary").onclick = () => {
       expanded = !expanded;
       if (expanded) unreadCount = 0;
       panel.dataset.collapsed = String(!expanded);
-      $(".ic-toggle").setAttribute("aria-expanded", String(expanded));
+      $(".ic-summary").setAttribute("aria-expanded", String(expanded));
       render();
       resize();
       if (expanded) $(".ic-list").scrollTop = $(".ic-list").scrollHeight;
@@ -1999,7 +1823,6 @@
       if (!dialog.open) dialog.showModal();
       diagnostics();
     }
-    $(".ic-header-settings").onclick = () => openSettings();
     $(".ic-debug").ontoggle = () => diagnostics();
     $(".ic-settings-close").onclick = () => dialog.close();
     dialog.addEventListener("click", (event) => {
@@ -2259,7 +2082,6 @@
       drag = null;
       enabledControl.onchange = null;
       if (dialog.open) dialog.close();
-      capture.dispose();
       model.clear();
       renderer.clear();
       owners.clear();
@@ -2290,7 +2112,7 @@
         configured.delete(getFrame());
         presented.delete(getFrame());
       }
-      const uid = getState().chatOpen !== false ? getState().selectedUid : null;
+      const uid = getState().chatOpen !== false ? getState().chatUid || getState().selectedUid : null;
       if (model.uid !== uid) {
         model.reset(uid);
         stats = null;
@@ -2417,20 +2239,21 @@
           return;
         }
         const count = Math.min(state.channels.length, 9);
+        const verticalSpace = rect.width < 820 || rect.width < rect.height * 1.25;
         let cols = 1;
         let rows = 1;
         if (count >= 7) {
           cols = 3;
           rows = 3;
         } else if (count >= 5) {
-          cols = 3;
-          rows = 2;
+          cols = verticalSpace ? 2 : 3;
+          rows = verticalSpace ? 3 : 2;
         } else if (count >= 3) {
           cols = 2;
           rows = 2;
         } else if (count === 2) {
-          cols = 2;
-          rows = 1;
+          cols = verticalSpace ? 1 : 2;
+          rows = verticalSpace ? 2 : 1;
         }
         const cellW = Math.max(1, (rect.width - gap * (cols - 1)) / cols);
         const cellH = Math.max(1, (rect.height - gap * (rows - 1)) / rows);
@@ -2514,6 +2337,10 @@
         <div class="toolbar-center" aria-hidden="true"></div>
 
         <div class="toolbar-right">
+          <button id="refreshTilesBtn" class="accent" type="button"
+            title="타일 새로고침" aria-label="타일 새로고침">↻
+          </button>
+
           <details id="syncManager" class="volume-manager sync-manager">
             <summary>싱크<span id="syncBadge" class="sync-badge" hidden></span></summary>
             <div class="volume-manager-panel sync-panel">
@@ -2549,12 +2376,24 @@
               <div id="tileVolumeList" class="tile-volume-list"></div>
             </div>
           </details>
+                    
           <div id="layoutToggle" class="layout-toggle" role="group" aria-label="레이아웃">
             <button type="button" class="layout-toggle-btn" data-layout="grid" title="그리드 배치 · 단축키 G" aria-keyshortcuts="G">그리드</button>
             <button type="button" class="layout-toggle-btn" data-layout="main-sub" title="레이드 배치 · 단축키 G" aria-keyshortcuts="G">레이드</button>
           </div>
-          <button id="chatSideBtn" class="icon-btn" type="button"></button>
-          <button id="chatToggleBtn" title="채팅 닫기/열기 · 단축키 C" aria-keyshortcuts="C">채팅 닫기</button>
+
+          <div id="chatToggleGroup" class="layout-toggle" role="group" aria-label="채팅 표시">
+            <button
+              id="chatToggleBtn"
+              class="layout-toggle-btn"
+              type="button"
+              title="채팅 켜기/끄기 · 단축키 C"
+              aria-label="채팅"
+              aria-keyshortcuts="C"
+              aria-pressed="true">채팅
+            </button>
+          </div>
+
           <details id="settingsManager" class="viewer-settings">
             <summary title="설정">⚙ 설정</summary>
             <div class="settings-panel"><strong>설정</strong>
@@ -2575,7 +2414,7 @@
               <section id="settingsMultiviewPanel" role="tabpanel" aria-labelledby="settingsMultiviewTab" data-settings-panel="multiview" hidden>                <div class="settings-feature">
                 <label class="settings-option"><span>멀티뷰 단축키 사용</span><span class="settings-switch"><input id="shortcutsEnabled" type="checkbox" role="switch" aria-label="멀티뷰 단축키 사용" aria-describedby="shortcutsDescription"><span class="settings-switch-track" aria-hidden="true"></span></span></label>
                 <p id="shortcutsDescription">즐겨찾기·화면 잠금·상단바·소리·배치·채팅 및 방향키 단축키를 켜거나 끕니다. 스크린샷 S와 녹화 R은 항상 사용할 수 있습니다.</p>
-              </div><div class="settings-feature"><button id="settingsLayoutBtn" type="button">그리드 / 레이드 전환</button><p>현재 방송 목록과 음량을 유지하며 배치를 전환합니다.</p></div><div class="settings-feature"><button id="settingsScreenLockBtn" type="button">플레이어 조작 잠금 전환</button><p>플레이어의 클릭 조작을 잠그거나 해제합니다.</p></div></section>
+              </div></section>
               <section id="settingsPlayerPanel" role="tabpanel" aria-labelledby="settingsPlayerTab" data-settings-panel="player" hidden><div class="settings-feature"><label class="settings-option"><span>되감기 바 표시</span><span class="settings-switch"><input id="rewindBarEnabled" type="checkbox" role="switch" aria-label="되감기 바 표시"><span class="settings-switch-track" aria-hidden="true"></span></span></label><p>멀티뷰의 방송 재생 위치 조절 바를 표시합니다. 방향키와 싱크 조절은 유지됩니다.</p></div><div class="settings-feature"><label class="settings-option"><span>자동 넓은 화면</span><span class="settings-switch"><input id="autoWideEnabled" type="checkbox" role="switch" aria-label="자동 넓은 화면"><span class="settings-switch-track" aria-hidden="true"></span></span></label><p>라이브·다시보기 진입 시 넓은 화면을 자동 적용합니다. 끄면 현재 화면 모드를 강제로 바꾸지 않습니다.</p></div>
                 <div class="settings-feature">
                 <label class="settings-option" for="recordingProfile"><span>녹화 품질</span><select id="recordingProfile"><option value="balanced">저부하 · 최대 720p / 30fps</option><option value="original">원본 해상도 / 프레임</option></select></label>
@@ -2593,7 +2432,7 @@
                 <div class="settings-option"><label for="importantChatEnabled">채팅 모아보기 사용</label><div class="settings-option-actions"><label class="settings-switch"><input id="importantChatEnabled" type="checkbox" role="switch" aria-label="채팅 모아보기 사용" aria-describedby="importantChatDescription"><span class="settings-switch-track" aria-hidden="true"></span></label></div></div>
                 <p id="importantChatDescription">주요 사용자의 채팅을 별도 영역에 모아 표시합니다.</p>
               </div>
-                <div class="settings-feature"><label class="settings-option"><span>채팅창 펼치기</span><span class="settings-switch"><input id="settingsChatOpenEnabled" type="checkbox" role="switch" aria-label="채팅창 펼치기"><span class="settings-switch-track" aria-hidden="true"></span></span></label><p>끄면 채팅창을 접습니다. 상단 채팅 버튼과 같은 설정입니다.</p></div><div class="settings-feature"><label class="settings-option" for="settingsChatSide"><span>채팅창 위치</span><select id="settingsChatSide"><option value="left">왼쪽</option><option value="right">오른쪽</option></select></label></div><div class="settings-feature"><button id="openChatSettingsBtn" type="button">채팅 세부 설정</button><p>기본 채팅의 배지·타임스탬프와 모아보기 수집 설정을 관리합니다.</p></div></section>
+                <p>채팅 열기·위치 변경·대상 방송·세부 설정은 채팅 패널 상단에서 관리합니다.</p></section>
             </div>
           </details>
         </div>
@@ -2608,6 +2447,13 @@
         <div id="videoGrid" class="video-grid"></div>
 
         <aside id="chatPanel" class="chat-panel">
+          <header class="chat-control-head">
+            <label class="chat-target-label" for="chatTargetSelect">채팅 대상</label>
+            <select id="chatTargetSelect" aria-label="채팅을 표시할 방송"></select>
+            <button id="chatSideBtn" class="icon-btn" type="button" title="채팅 위치 변경" aria-label="채팅 위치 변경"></button>
+            <button id="chatOpenChannelBtn" class="icon-btn" type="button" title="대상 방송 새 창으로 열기" aria-label="대상 방송 새 창으로 열기">↗</button>
+            <button id="chatSettingsBtn" class="icon-btn" type="button" title="채팅 설정" aria-label="채팅 설정">⚙</button>
+          </header>
           <div class="chat-frame-wrap">
             <div id="chatEmpty" class="chat-empty">
               메인 방송을 선택하면<br>실제 CHZZK 채팅을 불러옵니다.
@@ -2691,15 +2537,6 @@
         tabs[next].focus();
       });
     });
-    scope.listen(element("#openChatSettingsBtn"), "click", () => {
-      settings.open = false;
-      context.openChatSettings();
-    });
-    scope.listen(element("#settingsLayoutBtn"), "click", () => {
-      const next = context.state.layout === "grid" ? "main-sub" : "grid";
-      root.querySelector(`.layout-toggle-btn[data-layout="${next}"]`)?.click();
-    });
-    scope.listen(element("#settingsScreenLockBtn"), "click", () => element("#screenLockBtn").click());
     for (const [selector, key] of [["#rewindBarEnabled", "rewindBar"], ["#autoWideEnabled", "autoWide"]]) {
       const input = element(selector);
       input.checked = context.state[key] !== false;
@@ -2710,15 +2547,6 @@
         context.save();
       });
     }
-    const chatOpen = element("#settingsChatOpenEnabled"), chatSide = element("#settingsChatSide");
-    const syncChat = () => {
-      chatOpen.checked = context.state.chatOpen !== false;
-      chatSide.value = context.state.chatSide;
-    };
-    syncChat();
-    scope.listen(settings, "toggle", syncChat);
-    scope.listen(chatOpen, "change", () => context.setChatOpen(chatOpen.checked));
-    scope.listen(chatSide, "change", () => context.setChatSide(chatSide.value));
     const shortcut = element("#shortcutsEnabled");
     shortcut.checked = context.state.shortcutsEnabled !== false;
     scope.listen(shortcut, "change", () => {
@@ -2802,6 +2630,7 @@
       importantChat,
       powerDiagnostics: powerDiagnostics2,
       volumePanel,
+      showNotice,
       renderSyncUI,
       resetAllSync,
       adjustSync,
@@ -2823,20 +2652,42 @@
     ui.querySelector("#collapseBtn").addEventListener("click", toggleToolbar);
     ui.querySelector("#chatToggleBtn").addEventListener("click", toggleChat);
     ui.querySelector("#chatSideBtn").addEventListener("click", toggleChatSide);
-    ui.querySelector("#screenLockBtn").addEventListener("click", toggleScreenLock);
-    bind({
-      root: ui,
-      get state() {
-        return context.state;
-      },
-      scope,
-      save: saveState,
-      syncShortcuts: syncShortcutSettings,
-      setChatOpen,
-      setChatSide,
-      openChatSettings: () => importantChat.openSettings("native"),
-      openPowerDiagnostics: () => powerDiagnostics2.open()
+    ui.querySelector("#chatTargetSelect").addEventListener("change", (event) => {
+      context.state.chatUid = event.target.value || context.state.selectedUid;
+      console.info("[CZ-CHAT] 채팅 대상 변경", { uid: context.state.chatUid });
+      context.updateChat?.();
+      importantChat.sync(true);
+      saveState();
     });
+    ui.querySelector("#chatSettingsBtn").addEventListener("click", () => importantChat.openSettings("native"));
+    ui.querySelector("#chatOpenChannelBtn").addEventListener("click", () => {
+      const uid = context.state.chatUid || context.state.selectedUid;
+      const channel = context.state.channels.find((item) => item.uid === uid);
+      if (!channel) return;
+      const url = channel.type === "video" ? channel.url : `https://chzzk.naver.com/live/${encodeURIComponent(channel.sourceId || channel.uid)}`;
+      window.open(url, "_blank", "noopener");
+      console.info("[CZ-CHAT] 대상 방송 새 창 열기", { uid });
+    });
+    ui.querySelector("#refreshTilesBtn").addEventListener("click", () => {
+      if (mediaTools2.hasRecordings()) {
+        showNotice("녹화 중에는 타일을 새로고침할 수 없습니다. 녹화를 종료한 뒤 다시 시도해주세요.");
+        return;
+      }
+      const frames = [...ui.querySelectorAll("#videoGrid .video-tile iframe")];
+      if (!frames.length) return;
+      console.info("[CZ-MULTIVIEW] 전체 타일 새로고침 시작", { count: frames.length });
+      for (const frame of frames) {
+        if (!frame.src || frame.src === "about:blank") continue;
+        const src = frame.src;
+        frame.dataset.playerReady = "false";
+        frame.src = src;
+      }
+      console.info("[CZ-MULTIVIEW] 전체 타일 새로고침 요청 완료", { count: frames.length });
+    });
+    ui.querySelector("#screenLockBtn").addEventListener("click", toggleScreenLock);
+    bind({ root: ui, get state() {
+      return context.state;
+    }, scope, save: saveState, syncShortcuts: syncShortcutSettings, openPowerDiagnostics: () => powerDiagnostics2.open() });
     volumePanel.bind();
     ui.querySelector("#syncManager").addEventListener("toggle", (e) => {
       if (!e.target.open) return;
@@ -3022,8 +2873,9 @@
       ui.classList.toggle("chat-closed", !state.chatOpen);
       const btn = ui.querySelector("#chatToggleBtn");
       if (btn) {
-        btn.textContent = state.chatOpen ? "채팅 닫기" : "채팅 열기";
-        btn.title = btn.textContent + " · 단축키 C";
+        btn.classList.toggle("active", state.chatOpen);
+        btn.title = (state.chatOpen ? "채팅 닫기" : "채팅 열기") + " · 단축키 C";
+        btn.setAttribute("aria-pressed", String(state.chatOpen));
       }
       updateChat();
       resizeFixedAspectGrid();
@@ -3800,6 +3652,8 @@
         importantChat,
         powerDiagnostics: powerDiagnostics2,
         volumePanel,
+        updateChat,
+        showNotice,
         renderSyncUI,
         resetAllSync,
         adjustSync,

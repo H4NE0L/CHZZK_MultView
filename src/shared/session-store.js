@@ -19,7 +19,7 @@
   var record = (value) => value && typeof value === "object" ? value : {};
   var sessionStore = (() => {
     const KEY = "chzzkMultiviewV09";
-    const DEFAULT_STATE = Object.freeze({ channels: [], selectedUid: null, layout: "grid", chatOpen: true, screenLocked: false, mainOnly: false, masterVolume: 1, chatSide: "right", shortcutsEnabled: true, powerRewards: false, chatTimestamps: false, rewindBar: true, autoWide: true, screenshotNameFormat: DEFAULT_SCREENSHOT_NAME, recordingNameFormat: DEFAULT_RECORDING_NAME });
+    const DEFAULT_STATE = Object.freeze({ channels: [], selectedUid: null, chatUid: null, layout: "grid", chatOpen: true, screenLocked: false, mainOnly: false, masterVolume: 1, chatSide: "right", shortcutsEnabled: true, powerRewards: false, chatTimestamps: false, rewindBar: true, autoWide: true, screenshotNameFormat: DEFAULT_SCREENSHOT_NAME, recordingNameFormat: DEFAULT_RECORDING_NAME });
     const clamp01 = (value) => Number.isFinite(Number(value)) ? Math.max(0, Math.min(1, Number(value))) : 0;
     function parseInput(value) {
       const raw = String(value || "").trim();
@@ -72,6 +72,7 @@
         recordingNameFormat: normalizeTemplate(saved.recordingNameFormat, "recording"),
         channels,
         selectedUid: typeof saved.selectedUid === "string" && visible.some((c) => c.uid === saved.selectedUid) ? saved.selectedUid : visible[0]?.uid || null,
+        chatUid: typeof saved.chatUid === "string" && visible.some((c) => c.uid === saved.chatUid) ? saved.chatUid : typeof saved.selectedUid === "string" && visible.some((c) => c.uid === saved.selectedUid) ? saved.selectedUid : visible[0]?.uid || null,
         layout,
         chatOpen: saved.chatOpen !== false,
         screenLocked: saved.screenLocked === true,
