@@ -291,6 +291,13 @@
       const displayMax = context.state.layout === "main-sub" ? 4 : 9;
       return index < displayMax;
     }
+    function clearDragState() {
+      context.dragUid = null;
+      context.dragTargetUid = null;
+      for (const tile of tileMap.values()) {
+        tile.classList.remove("dragging", "drop-target");
+      }
+    }
     function createTile(channel) {
       if (tileMap.has(channel.uid)) return;
       const tile = document.createElement("article");
@@ -346,17 +353,16 @@
         }
       });
       header.addEventListener("dragstart", (e) => {
+        clearDragState();
         context.dragUid = channel.uid;
         tile.classList.add("dragging");
-        e.dataTransfer.effectAllowed = "move";
-        e.dataTransfer.setData("text/plain", channel.uid);
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", channel.uid);
+        }
       });
       header.addEventListener("dragend", () => {
-        context.dragUid = null;
-        tile.classList.remove("dragging");
-        context.videoGrid.querySelectorAll(".drop-target").forEach((el) => {
-          el.classList.remove("drop-target");
-        });
+        clearDragState();
       });
       tile.querySelector(".tile-screenshot").onclick = () => context.mediaTools.screenshot(channel.uid);
       tile.querySelector(".tile-record").onclick = () => context.mediaTools.toggleRecording(channel.uid);
@@ -415,22 +421,24 @@
       tile.addEventListener("dragover", (e) => {
         if (!context.dragUid || context.dragUid === channel.uid) return;
         e.preventDefault();
-        e.dataTransfer.dropEffect = "move";
-        context.videoGrid.querySelectorAll(".drop-target").forEach((el) => {
-          el.classList.remove("drop-target");
-        });
+        if (e.dataTransfer) {
+          e.dataTransfer.dropEffect = "move";
+        }
+        if (context.dragTargetUid === channel.uid) return;
+        if (context.dragTargetUid) {
+          tileMap.get(context.dragTargetUid)?.classList.remove("drop-target");
+        }
+        context.dragTargetUid = channel.uid;
         tile.classList.add("drop-target");
-      });
-      tile.addEventListener("dragleave", () => {
-        tile.classList.remove("drop-target");
       });
       tile.addEventListener("drop", (e) => {
         e.preventDefault();
-        tile.classList.remove("drop-target");
-        const fromUid = e.dataTransfer.getData("text/plain") || context.dragUid;
+        const fromUid = context.dragUid || e.dataTransfer?.getData("text/plain");
         const toUid = channel.uid;
-        if (!fromUid || fromUid === toUid) return;
-        swapChannels(fromUid, toUid);
+        if (fromUid && fromUid !== toUid) {
+          swapChannels(fromUid, toUid);
+        }
+        clearDragState();
       });
       tileMap.set(channel.uid, tile);
       context.mediaTools.attachTile(channel.uid, tile);
@@ -2395,7 +2403,7 @@
           </div>
 
           <details id="settingsManager" class="viewer-settings">
-            <summary title="설정">⚙ 설정</summary>
+            <summary title="설정">⚙</summary>
             <div class="settings-panel"><strong>설정</strong>
               <div class="settings-feature"><button id="settingsBackupBtn" type="button">설정 내보내기 / 불러오기</button><p>즐겨찾기와 멀티뷰 설정을 JSON 파일로 보관하거나 복원합니다.</p></div>
               <div class="settings-category-tabs" role="tablist" aria-label="설정 분야">
