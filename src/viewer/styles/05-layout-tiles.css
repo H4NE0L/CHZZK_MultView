@@ -295,15 +295,21 @@
         0 0 16px rgba(0, 210, 106, .24);
 }
 
+/* 드롭 가능한 타일 */
 .video-tile.drop-target {
     border-color: #4d9cff;
-    box-shadow: 0 0 18px rgba(77, 156, 255, .3);
+    outline: 2px solid rgba(77, 156, 255, .75);
+    outline-offset: -3px;
+    box-shadow:
+        0 0 0 2px rgba(77, 156, 255, .12),
+        0 0 18px rgba(77, 156, 255, .35);
 }
 
+/* 현재 드래그 중인 타일 */
 .video-tile.dragging {
-    opacity: .55;
+    opacity: .45;
+    filter: saturate(.7);
 }
-
 
 /* =========================================================
    24. Tile Header

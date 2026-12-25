@@ -9,6 +9,16 @@ export const players = {create(context) {
     return index < displayMax;
   }
 
+  // Clear all drag states when a drag finishes successfully or is canceled
+  function clearDragState() {
+    context.dragUid = null;
+    context.dragTargetUid = null;
+
+    for (const tile of tileMap.values()) {
+        tile.classList.remove("dragging", "drop-target");
+    }
+  }
+
   function createTile(channel) {
     if (tileMap.has(channel.uid)) return;
 
@@ -68,18 +78,19 @@ export const players = {create(context) {
     });
 
     header.addEventListener("dragstart", e => {
-      context.dragUid = channel.uid;
-      tile.classList.add("dragging");
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", channel.uid);
+        clearDragState();
+
+        context.dragUid = channel.uid;
+        tile.classList.add("dragging");
+
+        if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", channel.uid);
+        }
     });
 
     header.addEventListener("dragend", () => {
-      context.dragUid = null;
-      tile.classList.remove("dragging");
-      context.videoGrid.querySelectorAll(".drop-target").forEach(el => {
-        el.classList.remove("drop-target");
-      });
+        clearDragState();
     });
 
     tile.querySelector('.tile-screenshot').onclick = () => context.mediaTools.screenshot(channel.uid);
@@ -135,30 +146,43 @@ export const players = {create(context) {
     });
 
     tile.addEventListener("dragover", e => {
-      if (!context.dragUid || context.dragUid === channel.uid) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = "move";
-      context.videoGrid.querySelectorAll(".drop-target").forEach(el => {
-        el.classList.remove("drop-target");
-      });
-      tile.classList.add("drop-target");
-    });
+        if (!context.dragUid || context.dragUid === channel.uid) return;
 
-    tile.addEventListener("dragleave", () => {
-      tile.classList.remove("drop-target");
+        e.preventDefault();
+
+        if (e.dataTransfer) {
+            e.dataTransfer.dropEffect = "move";
+        }
+
+        // 이미 현재 타일이 대상이면 불필요한 처리를 하지 않는다.
+        if (context.dragTargetUid === channel.uid) return;
+
+        // 이전 드롭 대상 강조 해제
+        if (context.dragTargetUid) {
+            tileMap.get(context.dragTargetUid)?.classList.remove("drop-target");
+        }
+
+        // 새로운 드롭 대상 지정
+        context.dragTargetUid = channel.uid;
+        tile.classList.add("drop-target");
     });
 
     tile.addEventListener("drop", e => {
-      e.preventDefault();
-      tile.classList.remove("drop-target");
+        e.preventDefault();
 
-      const fromUid = e.dataTransfer.getData("text/plain") || context.dragUid;
-      const toUid = channel.uid;
+        const fromUid =
+            context.dragUid ||
+            e.dataTransfer?.getData("text/plain");
 
-      if (!fromUid || fromUid === toUid) return;
-      swapChannels(fromUid, toUid);
+        const toUid = channel.uid;
+
+        if (fromUid && fromUid !== toUid) {
+            swapChannels(fromUid, toUid);
+        }
+
+        clearDragState();
     });
-
+    
     tileMap.set(channel.uid, tile);
     context.mediaTools.attachTile(channel.uid,tile);
     context.videoGrid.appendChild(tile);

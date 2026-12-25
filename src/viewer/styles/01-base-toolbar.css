@@ -119,6 +119,45 @@ select:hover {
     background: #2b2b2e;
 }
 
+/* 설정 메뉴 버튼을 일반 툴바 버튼과 통일 */
+.viewer-settings {
+    position: relative;
+    flex: 0 0 auto;
+}
+
+.viewer-settings > summary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    height: 34px;
+    padding: 0 10px;
+
+    border: 1px solid #363638;
+    border-radius: 7px;
+
+    background: #222224;
+    color: #eee;
+
+    user-select: none;
+    white-space: nowrap;
+
+    cursor: pointer;
+    list-style: none;
+}
+
+.viewer-settings > summary::-webkit-details-marker {
+    display: none;
+}
+
+.viewer-settings > summary::marker {
+    content: "";
+}
+
+.viewer-settings > summary:hover {
+    background: #2b2b2e;
+}
+
 .accent {
     background: #00d26a;
     border-color: #00d26a;

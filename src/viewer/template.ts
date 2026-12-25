@@ -86,7 +86,7 @@ export const html = `
           </div>
 
           <details id="settingsManager" class="viewer-settings">
-            <summary title="설정">⚙ 설정</summary>
+            <summary title="설정">⚙</summary>
             <div class="settings-panel"><strong>설정</strong>
               <div class="settings-feature"><button id="settingsBackupBtn" type="button">설정 내보내기 / 불러오기</button><p>즐겨찾기와 멀티뷰 설정을 JSON 파일로 보관하거나 복원합니다.</p></div>
               <div class="settings-category-tabs" role="tablist" aria-label="설정 분야">
