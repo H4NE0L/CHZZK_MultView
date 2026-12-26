@@ -10,7 +10,7 @@ export function bind(context) {
     if(data.type==='CHAT_SETTINGS_OPEN'){importantChat?.openSettings('native');return;}
     if(data.type==='CHAT_HEADER')return;
     if(data.type==='IMPORTANT_CHAT_TARGET_TOGGLE'){importantChat?.toggleTarget(data);return;}
-    if(data.type==='IMPORTANT_CHAT_STATUS'){importantChat?.status(data.stats);return;}
+    if(data.type==='IMPORTANT_CHAT_STATUS'){importantChat?.status(data.stats,data.uid);return;}
     if(data.type==='IMPORTANT_CHAT_BATCH'){importantChat?.receive(data);return;}
     if (data.type === 'CHAT_READY') {
       if (data.uid !== chatFrame?.dataset.uid) return;
