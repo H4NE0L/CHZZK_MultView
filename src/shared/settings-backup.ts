@@ -70,7 +70,7 @@ export function parse(value: unknown): SettingsDocument {
 export async function create(): Promise<SettingsDocument> {
   const values=await chrome.storage.local.get([CZSessionStore.KEY,CZImportantChat.KEY,CZImportantChat.GLOBAL_KEY,CZImportantChat.CHANNEL_KEY,HEIGHT_KEY,PROFILE_KEY]);
   const height=Number(values[HEIGHT_KEY]),session=CZSessionStore.normalize(values[CZSessionStore.KEY]),chat=CZImportantChat.settings(values[CZImportantChat.KEY]);
-  const globalValue=values[CZImportantChat.GLOBAL_KEY]&&typeof values[CZImportantChat.GLOBAL_KEY]==='object'?values[CZImportantChat.GLOBAL_KEY]:chat;
+  const globalValue=object(values[CZImportantChat.GLOBAL_KEY]&&typeof values[CZImportantChat.GLOBAL_KEY]==='object'?values[CZImportantChat.GLOBAL_KEY]:chat);
   const chatGlobal={enabled:globalValue.enabled!==false,streamers:globalValue.streamers!==false,managers:globalValue.managers!==false,partners:globalValue.partners!==false};
   let chatChannels=values[CZImportantChat.CHANNEL_KEY]&&typeof values[CZImportantChat.CHANNEL_KEY]==='object'?values[CZImportantChat.CHANNEL_KEY]:{};
   if(!values[CZImportantChat.CHANNEL_KEY]){const legacyUid=session.chatUid||session.selectedUid;if(legacyUid)chatChannels={[legacyUid]:{enabled:true,hideBadges:chat.hideBadges,nativeHideBadges:chat.nativeHideBadges,names:chat.names,excludedNames:chat.excludedNames}};}
