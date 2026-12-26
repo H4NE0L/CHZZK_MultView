@@ -4,7 +4,9 @@ import {ResourceScope} from '../shared/runtime/scope';
 export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,getState,notify}) {
   const scope=new ResourceScope(),model=CZImportantChat.create(),configured=new WeakMap(),presented=new WeakMap();
   const owners=new Map(),statsByChannel=new Map(),receivedByChannel=new Map(),unreadByChannel=new Map(),latestByChannel=new Map();
-  let globalSettings={enabled:true,streamers:true,managers:true,partners:true},channelSettings={},filter=CZImportantChat.settings(),ready=false,collectionSince=Date.now();
+  let globalSettings={enabled:true,streamers:true,managers:true,partners:true},channelSettings={},filter=CZImportantChat.settings(),ready=false,globalSince=Date.now();
+  const channelSince=new Map();
+  const sinceFor=uid=>Math.max(globalSince,channelSince.get(uid)||0);
   const HEIGHT_KEY='chzzkImportantChatHeightV1',GLOBAL_KEY=CZImportantChat.GLOBAL_KEY,CHANNEL_KEY=CZImportantChat.CHANNEL_KEY;
   let desiredHeight=200,drag=null,expanded=false;
   const panel=document.createElement('section');panel.className='important-chat-panel';panel.setAttribute('aria-label','주요 채팅');panel.dataset.collapsed='true';
@@ -22,13 +24,13 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
   }
   function setFilter(){filter=effective();return filter;}
   function saveGlobal(patch){
-    globalSettings={...globalSettings,...patch};collectionSince=Date.now();setFilter();model.applySettings(filter,model.uid);
+    globalSettings={...globalSettings,...patch};globalSince=Date.now();setFilter();model.applySettings(filter,model.uid);
     controls();configure();render();
     chrome.storage.local.set({[GLOBAL_KEY]:globalSettings}).catch(error=>notify('전역 채팅 설정 저장 실패: '+error.message));
   }
   function saveChannel(patch){
     const uid=activeUid();if(!uid){notify('먼저 채팅 대상 방송을 선택해주세요.');return;}
-    channelSettings[uid]={...localFor(uid),...patch};if(['enabled','names','excludedNames'].some(key=>Object.prototype.hasOwnProperty.call(patch,key)))collectionSince=Date.now();setFilter();model.applySettings(filter,uid);
+    channelSettings[uid]={...localFor(uid),...patch};if(['enabled','names','excludedNames'].some(key=>Object.prototype.hasOwnProperty.call(patch,key)))channelSince.set(uid,Date.now());setFilter();model.applySettings(filter,uid);
     controls();configure();render();
     chrome.storage.local.set({[CHANNEL_KEY]:channelSettings}).catch(error=>notify('채널별 채팅 설정 저장 실패: '+error.message));
   }
@@ -88,9 +90,9 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
   function configure(){
     if(scope.isDisposed)return;present();resolveOwner();const frame=getFrame(),uid=activeUid();if(!ready||!uid||!frame||frame.dataset.playerReady!=='true')return;
     const current=effective(uid),{hideBadges,nativeHideBadges,...collection}=current;
-    const signature=JSON.stringify([frame.dataset.uid,collection,owners.get(uid)?.name||'',collectionSince]);
+    const since=sinceFor(uid),signature=JSON.stringify([frame.dataset.uid,collection,owners.get(uid)?.name||'',since]);
     if(configured.get(frame)===signature)return;
-    if(CZMessages.postToPlayer(frame,{source:'chzzk-multiview',type:'IMPORTANT_CHAT_CONFIG',settings:collection,since:collectionSince,streamerName:owners.get(uid)?.name||''}))configured.set(frame,signature);
+    if(CZMessages.postToPlayer(frame,{source:'chzzk-multiview',type:'IMPORTANT_CHAT_CONFIG',settings:collection,since,streamerName:owners.get(uid)?.name||''}))configured.set(frame,signature);
   }
   function render(){
     if(scope.isDisposed)return;const uid=model.uid,items=uid?model.itemsFor(uid):[],unread=unreadByChannel.get(uid)||0,latest=latestByChannel.get(uid)||'';
