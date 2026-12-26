@@ -58,9 +58,10 @@ export function parse(value: unknown): SettingsDocument {
       const local=CZImportantChat.settings(raw);
       chatChannels[uid]={enabled:local.enabled,hideBadges:local.hideBadges,nativeHideBadges:local.nativeHideBadges,names:local.names,excludedNames:local.excludedNames};
     }
-  }else if(typeof session.selectedUid==='string' && session.selectedUid){
+  }else{const legacyUid=typeof session.chatUid==='string'&&session.chatUid?session.chatUid:session.selectedUid;if(typeof legacyUid==='string'&&legacyUid){
     const local=CZImportantChat.settings(chat);
-    chatChannels[session.selectedUid]={enabled:true,hideBadges:local.hideBadges,nativeHideBadges:local.nativeHideBadges,names:local.names,excludedNames:local.excludedNames};
+    chatChannels[legacyUid]={enabled:true,hideBadges:local.hideBadges,nativeHideBadges:local.nativeHideBadges,names:local.names,excludedNames:local.excludedNames};
+  }}
   }
   if(typeof data.chatHeight!=='number' || !Number.isFinite(data.chatHeight) || data.chatHeight<64 || data.chatHeight>1600)throw Error('채팅 영역 높이를 확인해주세요.');
   if(data.recordingProfile!=='balanced' && data.recordingProfile!=='original')throw Error('녹화 품질을 확인해주세요.');
@@ -73,9 +74,7 @@ export async function create(): Promise<SettingsDocument> {
   const globalValue=values[CZImportantChat.GLOBAL_KEY]&&typeof values[CZImportantChat.GLOBAL_KEY]==='object'?values[CZImportantChat.GLOBAL_KEY]:chat;
   const chatGlobal={enabled:globalValue.enabled!==false,streamers:globalValue.streamers!==false,managers:globalValue.managers!==false,partners:globalValue.partners!==false};
   let chatChannels=values[CZImportantChat.CHANNEL_KEY]&&typeof values[CZImportantChat.CHANNEL_KEY]==='object'?values[CZImportantChat.CHANNEL_KEY]:{};
-  if(!values[CZImportantChat.CHANNEL_KEY] && session.selectedUid){
-    chatChannels={[session.selectedUid]:{enabled:true,hideBadges:chat.hideBadges,nativeHideBadges:chat.nativeHideBadges,names:chat.names,excludedNames:chat.excludedNames}};
-  }
+  if(!values[CZImportantChat.CHANNEL_KEY]){const legacyUid=session.chatUid||session.selectedUid;if(legacyUid)chatChannels={[legacyUid]:{enabled:true,hideBadges:chat.hideBadges,nativeHideBadges:chat.nativeHideBadges,names:chat.names,excludedNames:chat.excludedNames}};}
   return parse({format:'cz-control-room-settings',version:1,exportedAt:new Date().toISOString(),data:{
     favorites:await CZFavoritesBackup.create(),session,chat,chatGlobal,chatChannels,chatHeight:Number.isFinite(height)&&height>=64&&height<=1600?height:200,
     recordingProfile:values[PROFILE_KEY]==='original'?'original':'balanced'}});
