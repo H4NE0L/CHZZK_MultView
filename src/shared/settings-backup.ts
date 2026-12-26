@@ -4,7 +4,10 @@ import type {ChatSettings} from './contracts/chat';
 import type {BackupDocument} from './favorites-backup';
 export interface SettingsDocument {
   format: 'cz-control-room-settings'; version: 1; exportedAt: string;
-  data: {favorites: BackupDocument; session: ViewerSession; chat: ChatSettings; chatHeight: number; recordingProfile: 'balanced' | 'original'};
+  data: {favorites: BackupDocument; session: ViewerSession; chat: ChatSettings;
+    chatGlobal: {enabled:boolean;streamers:boolean;managers:boolean;partners:boolean};
+    chatChannels: Record<string,{enabled:boolean;hideBadges:boolean;nativeHideBadges:boolean;names:string[];excludedNames:string[]}>;
+    chatHeight: number; recordingProfile: 'balanced' | 'original'};
 }
 export const PREVIOUS_KEY='chzzkSettingsBeforeRestoreV1';
 const HEIGHT_KEY='chzzkImportantChatHeightV1',PROFILE_KEY='chzzkRecordingProfileV1';
@@ -37,23 +40,50 @@ export function parse(value: unknown): SettingsDocument {
   for(const key of ['enabled','streamers','managers','partners'])if(typeof chat[key]!=='boolean')throw Error('채팅 수집 설정을 확인해주세요.');
   for(const key of ['hideBadges','nativeHideBadges'])if(chat[key]!==undefined && typeof chat[key]!=='boolean')throw Error('배지 표시 설정을 확인해주세요.');
   for(const key of ['names','excludedNames'])if(!Array.isArray(chat[key]) || chat[key].length>50 || chat[key].some(item=>typeof item!=='string' || item.length>40))throw Error('채팅 사용자 목록을 확인해주세요.');
+  const session=cleanSession(data.session);
+  const globalRaw=object(data.chatGlobal),globalSource=data.chatGlobal===undefined?chat:globalRaw;
+  for(const key of ['enabled','streamers','managers','partners'])if(typeof globalSource[key]!=='boolean')throw Error('전역 채팅 수집 설정을 확인해주세요.');
+  const chatGlobal={enabled:globalSource.enabled as boolean,streamers:globalSource.streamers as boolean,managers:globalSource.managers as boolean,partners:globalSource.partners as boolean};
+  const channelRaw=data.chatChannels===undefined?null:data.chatChannels;
+  if(channelRaw!==null && (typeof channelRaw!=='object' || Array.isArray(channelRaw)))throw Error('채널별 채팅 설정을 확인해주세요.');
+  const chatChannels: SettingsDocument['data']['chatChannels']={};
+  if(channelRaw){
+    const entries=Object.entries(channelRaw as Record<string,unknown>);
+    if(entries.length>200)throw Error('채널별 채팅 설정이 너무 많습니다.');
+    for(const [uid,rawValue] of entries){
+      if(!uid || uid.length>160)throw Error('채널 ID를 확인해주세요.');
+      const raw=object(rawValue);
+      for(const key of ['enabled','hideBadges','nativeHideBadges'])if(raw[key]!==undefined&&typeof raw[key]!=='boolean')throw Error('채널별 채팅 ON/OFF 설정을 확인해주세요.');
+      for(const key of ['names','excludedNames'])if(raw[key]!==undefined&&(!Array.isArray(raw[key])||raw[key]!.length>50||(raw[key] as unknown[]).some(item=>typeof item!=='string'||item.length>40)))throw Error('채널별 닉네임 목록을 확인해주세요.');
+      const local=CZImportantChat.settings(raw);
+      chatChannels[uid]={enabled:local.enabled,hideBadges:local.hideBadges,nativeHideBadges:local.nativeHideBadges,names:local.names,excludedNames:local.excludedNames};
+    }
+  }else if(typeof session.selectedUid==='string' && session.selectedUid){
+    const local=CZImportantChat.settings(chat);
+    chatChannels[session.selectedUid]={enabled:true,hideBadges:local.hideBadges,nativeHideBadges:local.nativeHideBadges,names:local.names,excludedNames:local.excludedNames};
+  }
   if(typeof data.chatHeight!=='number' || !Number.isFinite(data.chatHeight) || data.chatHeight<64 || data.chatHeight>1600)throw Error('채팅 영역 높이를 확인해주세요.');
   if(data.recordingProfile!=='balanced' && data.recordingProfile!=='original')throw Error('녹화 품질을 확인해주세요.');
   return {format:'cz-control-room-settings',version:1,exportedAt:typeof document.exportedAt==='string'?document.exportedAt.slice(0,80):new Date().toISOString(),data:{
-    favorites:CZFavoritesBackup.parse(data.favorites),session:cleanSession(data.session),chat:CZImportantChat.settings(chat),chatHeight:data.chatHeight,recordingProfile:data.recordingProfile}};
+    favorites:CZFavoritesBackup.parse(data.favorites),session,chat:CZImportantChat.settings(chat),chatGlobal,chatChannels,chatHeight:data.chatHeight,recordingProfile:data.recordingProfile}};
 }
 export async function create(): Promise<SettingsDocument> {
-  const values=await chrome.storage.local.get([CZSessionStore.KEY,CZImportantChat.KEY,HEIGHT_KEY,PROFILE_KEY]);
-  const height=Number(values[HEIGHT_KEY]);
+  const values=await chrome.storage.local.get([CZSessionStore.KEY,CZImportantChat.KEY,CZImportantChat.GLOBAL_KEY,CZImportantChat.CHANNEL_KEY,HEIGHT_KEY,PROFILE_KEY]);
+  const height=Number(values[HEIGHT_KEY]),session=CZSessionStore.normalize(values[CZSessionStore.KEY]),chat=CZImportantChat.settings(values[CZImportantChat.KEY]);
+  const globalValue=values[CZImportantChat.GLOBAL_KEY]&&typeof values[CZImportantChat.GLOBAL_KEY]==='object'?values[CZImportantChat.GLOBAL_KEY]:chat;
+  const chatGlobal={enabled:globalValue.enabled!==false,streamers:globalValue.streamers!==false,managers:globalValue.managers!==false,partners:globalValue.partners!==false};
+  let chatChannels=values[CZImportantChat.CHANNEL_KEY]&&typeof values[CZImportantChat.CHANNEL_KEY]==='object'?values[CZImportantChat.CHANNEL_KEY]:{};
+  if(!values[CZImportantChat.CHANNEL_KEY] && session.selectedUid){
+    chatChannels={[session.selectedUid]:{enabled:true,hideBadges:chat.hideBadges,nativeHideBadges:chat.nativeHideBadges,names:chat.names,excludedNames:chat.excludedNames}};
+  }
   return parse({format:'cz-control-room-settings',version:1,exportedAt:new Date().toISOString(),data:{
-    favorites:await CZFavoritesBackup.create(),session:CZSessionStore.normalize(values[CZSessionStore.KEY]),
-    chat:CZImportantChat.settings(values[CZImportantChat.KEY]),chatHeight:Number.isFinite(height)&&height>=64&&height<=1600?height:200,
+    favorites:await CZFavoritesBackup.create(),session,chat,chatGlobal,chatChannels,chatHeight:Number.isFinite(height)&&height>=64&&height<=1600?height:200,
     recordingProfile:values[PROFILE_KEY]==='original'?'original':'balanced'}});
 }
 export function payload(value: unknown): Record<string,unknown> {
   const {data}=parse(value);
   return {chzzkMultiviewFavoritesV08:data.favorites.data.favorites,chzzkMultiviewFavoriteGroupsV02:data.favorites.data.groups,
-    chzzkFavoriteGroupOptionsV2:data.favorites.data.groupOptions,[CZSessionStore.KEY]:data.session,[CZImportantChat.KEY]:data.chat,
+    chzzkFavoriteGroupOptionsV2:data.favorites.data.groupOptions,[CZSessionStore.KEY]:data.session,[CZImportantChat.KEY]:data.chat,[CZImportantChat.GLOBAL_KEY]:data.chatGlobal,[CZImportantChat.CHANNEL_KEY]:data.chatChannels,
     [HEIGHT_KEY]:data.chatHeight,[PROFILE_KEY]:data.recordingProfile};
 }
 export async function previous(): Promise<SettingsDocument | null> {
