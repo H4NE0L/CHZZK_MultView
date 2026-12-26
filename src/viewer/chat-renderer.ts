@@ -9,7 +9,7 @@ export function create(list: HTMLElement) {
   const older=document.createElement('button'),newer=document.createElement('button'),newest=document.createElement('button'),status=document.createElement('span');
   older.textContent='이전';newer.textContent='다음';newest.textContent='최신';for(const button of [older,newer,newest])button.type='button';pager.append(older,status,newer,newest);
   older.onclick=()=>{follow=false;end=Math.max(1,end-PAGE);anchor=null;render(latest,hiddenBadges,multipleChannels);list.scrollTop=0;};
-  newer.onclick=()=>{end=Math.min(latest.length,end+PAGE);follow=end===latest.length;anchor=null;render(latest,hiddenBadges);list.scrollTop=0;};
+  newer.onclick=()=>{end=Math.min(latest.length,end+PAGE);follow=end===latest.length;anchor=null;render(latest,hiddenBadges,multipleChannels);list.scrollTop=0;};
   newest.onclick=()=>{follow=true;anchor=null;render(latest,hiddenBadges);list.scrollTop=list.scrollHeight;};
   const rendered=new Map<string,{node: HTMLDivElement; signature: string}>();
   function image(src: string,alt: string,className: string) {
