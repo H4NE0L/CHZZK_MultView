@@ -1,4 +1,3 @@
-import {create as createPowerApi} from './chat/power-api.js';
 import {createBadgePresentation} from './chat/badge-presentation.js';
 import {headerStyles} from './chat/header-style.js';
 globalThis.CZChatLayout = (() => {
@@ -193,8 +192,7 @@ globalThis.CZChatLayout = (() => {
       box.classList.toggle('cz-chat-input-idle',empty && !box.contains(doc.activeElement));
     });
   }
-  let lastPowerBalance=null,powerReader=null,powerApiFresh=false;
-  let onHeader=null;
+    let onHeader=null;
   function setPresentation(value){badgePresentation.set(value.hideBadges);}
   function isNativeHeader(header){
     // Third-party collectors clone CHZZK classes but replace the title.
@@ -310,11 +308,6 @@ globalThis.CZChatLayout = (() => {
       prepare();
     };
     apply();
-    if(!powerReader){
-      const getUid=()=>location.pathname.match(/^\/live\/([-\w]+)(?:\/chat)?\/?$/)?.[1]||null;
-      powerReader=createPowerApi({getUid,onValue:amount=>{powerApiFresh=true;lastPowerBalance={value:amount,source:'api'};},onUnavailable:()=>{powerApiFresh=false;}});
-      powerReader.start();
-    }
     let scheduled=false;
     const report=()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;const header=findHeader(document);if(header)reportHeader(header);});};
     window.addEventListener('resize',report);document.addEventListener('scroll',report,true);
