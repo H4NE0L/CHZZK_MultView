@@ -28,7 +28,7 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
   }
   function saveChannel(patch){
     const uid=activeUid();if(!uid){notify('먼저 채팅 대상 방송을 선택해주세요.');return;}
-    channelSettings[uid]={...localFor(uid),...patch};collectionSince=Date.now();setFilter();model.applySettings(filter,uid);
+    channelSettings[uid]={...localFor(uid),...patch};if(['enabled','names','excludedNames'].some(key=>Object.prototype.hasOwnProperty.call(patch,key)))collectionSince=Date.now();setFilter();model.applySettings(filter,uid);
     controls();configure();render();
     chrome.storage.local.set({[CHANNEL_KEY]:channelSettings}).catch(error=>notify('채널별 채팅 설정 저장 실패: '+error.message));
   }
@@ -175,7 +175,7 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
     sync(force=false){
       if(getState().chatOpen===false&&dialog.open)dialog.close();
       if(force&&getFrame()){configured.delete(getFrame());presented.delete(getFrame());}
-      const uid=activeUid();if(model.uid!==uid){model.select(uid);setFilter();controls();}
+      const uid=activeUid();if(model.uid!==uid){model.select(uid);renderer.clear();setFilter();controls();}
       configure();render();
     },
     status(value){const uid=model.uid;if(uid)statsByChannel.set(uid,value&&typeof value==='object'?value:null);diagnostics();},
