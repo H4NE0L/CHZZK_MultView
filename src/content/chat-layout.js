@@ -230,9 +230,9 @@ globalThis.CZChatLayout = (() => {
       for(const el of header.querySelectorAll('*')){
         if(el.children.length)continue;
         const text=el.textContent.trim();
-        if(text==='채팅'||/^\\d+\\s*%$/.test(text)||/^[+−–-]$/.test(text)){
+        if(text==='채팅'||/^[0-9]+ *%$/.test(text)||/^[+−–-]$/.test(text)){
           restore(el.closest('button')||el);
-          if(/^\\d+\\s*%$/.test(text)){restore(el.previousElementSibling);restore(el.nextElementSibling);}
+          if(/^[0-9]+ *%$/.test(text)){restore(el.previousElementSibling);restore(el.nextElementSibling);}
         }
       }
     }
