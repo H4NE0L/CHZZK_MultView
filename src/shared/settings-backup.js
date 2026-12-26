@@ -43,23 +43,59 @@
     for (const key of ["enabled", "streamers", "managers", "partners"]) if (typeof chat[key] !== "boolean") throw Error("채팅 수집 설정을 확인해주세요.");
     for (const key of ["hideBadges", "nativeHideBadges"]) if (chat[key] !== void 0 && typeof chat[key] !== "boolean") throw Error("배지 표시 설정을 확인해주세요.");
     for (const key of ["names", "excludedNames"]) if (!Array.isArray(chat[key]) || chat[key].length > 50 || chat[key].some((item) => typeof item !== "string" || item.length > 40)) throw Error("채팅 사용자 목록을 확인해주세요.");
+    const session = cleanSession(data.session);
+    const globalRaw = object(data.chatGlobal), globalSource = data.chatGlobal === void 0 ? chat : globalRaw;
+    for (const key of ["enabled", "streamers", "managers", "partners"]) if (typeof globalSource[key] !== "boolean") throw Error("전역 채팅 수집 설정을 확인해주세요.");
+    const chatGlobal = { enabled: globalSource.enabled, streamers: globalSource.streamers, managers: globalSource.managers, partners: globalSource.partners };
+    const channelRaw = data.chatChannels === void 0 ? null : data.chatChannels;
+    if (channelRaw !== null && (typeof channelRaw !== "object" || Array.isArray(channelRaw))) throw Error("채널별 채팅 설정을 확인해주세요.");
+    const chatChannels = {};
+    if (channelRaw) {
+      const entries = Object.entries(channelRaw);
+      if (entries.length > 200) throw Error("채널별 채팅 설정이 너무 많습니다.");
+      for (const [uid, rawValue] of entries) {
+        if (!uid || uid.length > 160) throw Error("채널 ID를 확인해주세요.");
+        const raw = object(rawValue);
+        for (const key of ["enabled", "hideBadges", "nativeHideBadges"]) if (raw[key] !== void 0 && typeof raw[key] !== "boolean") throw Error("채널별 채팅 ON/OFF 설정을 확인해주세요.");
+        for (const key of ["names", "excludedNames"]) if (raw[key] !== void 0 && (!Array.isArray(raw[key]) || raw[key].length > 50 || raw[key].some((item) => typeof item !== "string" || item.length > 40))) throw Error("채널별 닉네임 목록을 확인해주세요.");
+        const local = CZImportantChat.settings(raw);
+        chatChannels[uid] = { enabled: local.enabled, hideBadges: local.hideBadges, nativeHideBadges: local.nativeHideBadges, names: local.names, excludedNames: local.excludedNames };
+      }
+    } else {
+      const legacyUid = typeof session.chatUid === "string" && session.chatUid ? session.chatUid : session.selectedUid;
+      if (typeof legacyUid === "string" && legacyUid) {
+        const local = CZImportantChat.settings(chat);
+        chatChannels[legacyUid] = { enabled: true, hideBadges: local.hideBadges, nativeHideBadges: local.nativeHideBadges, names: local.names, excludedNames: local.excludedNames };
+      }
+    }
     if (typeof data.chatHeight !== "number" || !Number.isFinite(data.chatHeight) || data.chatHeight < 64 || data.chatHeight > 1600) throw Error("채팅 영역 높이를 확인해주세요.");
     if (data.recordingProfile !== "balanced" && data.recordingProfile !== "original") throw Error("녹화 품질을 확인해주세요.");
     return { format: "cz-control-room-settings", version: 1, exportedAt: typeof document.exportedAt === "string" ? document.exportedAt.slice(0, 80) : (/* @__PURE__ */ new Date()).toISOString(), data: {
       favorites: CZFavoritesBackup.parse(data.favorites),
-      session: cleanSession(data.session),
+      session,
       chat: CZImportantChat.settings(chat),
+      chatGlobal,
+      chatChannels,
       chatHeight: data.chatHeight,
       recordingProfile: data.recordingProfile
     } };
   }
   async function create() {
-    const values = await chrome.storage.local.get([CZSessionStore.KEY, CZImportantChat.KEY, HEIGHT_KEY, PROFILE_KEY]);
-    const height = Number(values[HEIGHT_KEY]);
+    const values = await chrome.storage.local.get([CZSessionStore.KEY, CZImportantChat.KEY, CZImportantChat.GLOBAL_KEY, CZImportantChat.CHANNEL_KEY, HEIGHT_KEY, PROFILE_KEY]);
+    const height = Number(values[HEIGHT_KEY]), session = CZSessionStore.normalize(values[CZSessionStore.KEY]), chat = CZImportantChat.settings(values[CZImportantChat.KEY]);
+    const globalValue = object(values[CZImportantChat.GLOBAL_KEY] && typeof values[CZImportantChat.GLOBAL_KEY] === "object" ? values[CZImportantChat.GLOBAL_KEY] : chat);
+    const chatGlobal = { enabled: globalValue.enabled !== false, streamers: globalValue.streamers !== false, managers: globalValue.managers !== false, partners: globalValue.partners !== false };
+    let chatChannels = values[CZImportantChat.CHANNEL_KEY] && typeof values[CZImportantChat.CHANNEL_KEY] === "object" ? values[CZImportantChat.CHANNEL_KEY] : {};
+    if (!values[CZImportantChat.CHANNEL_KEY]) {
+      const legacyUid = session.chatUid || session.selectedUid;
+      if (legacyUid) chatChannels = { [legacyUid]: { enabled: true, hideBadges: chat.hideBadges, nativeHideBadges: chat.nativeHideBadges, names: chat.names, excludedNames: chat.excludedNames } };
+    }
     return parse({ format: "cz-control-room-settings", version: 1, exportedAt: (/* @__PURE__ */ new Date()).toISOString(), data: {
       favorites: await CZFavoritesBackup.create(),
-      session: CZSessionStore.normalize(values[CZSessionStore.KEY]),
-      chat: CZImportantChat.settings(values[CZImportantChat.KEY]),
+      session,
+      chat,
+      chatGlobal,
+      chatChannels,
       chatHeight: Number.isFinite(height) && height >= 64 && height <= 1600 ? height : 200,
       recordingProfile: values[PROFILE_KEY] === "original" ? "original" : "balanced"
     } });
@@ -72,6 +108,8 @@
       chzzkFavoriteGroupOptionsV2: data.favorites.data.groupOptions,
       [CZSessionStore.KEY]: data.session,
       [CZImportantChat.KEY]: data.chat,
+      [CZImportantChat.GLOBAL_KEY]: data.chatGlobal,
+      [CZImportantChat.CHANNEL_KEY]: data.chatChannels,
       [HEIGHT_KEY]: data.chatHeight,
       [PROFILE_KEY]: data.recordingProfile
     };
