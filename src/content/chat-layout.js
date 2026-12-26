@@ -103,7 +103,7 @@ globalThis.CZChatLayout = (() => {
       }
       if(!doc.getElementById('cz-chat-viewport-width')){
         const style=doc.createElement('style');style.id='cz-chat-viewport-width';
-        style.textContent='.cz-chat-width{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}html.cz-chat-width,body.cz-chat-width,.cz-chat-only{width:100%!important}.cz-native-chat-header{min-width:0!important;max-width:100%!important}';
+        style.textContent='.cz-chat-width{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}html.cz-chat-width,body.cz-chat-width,.cz-chat-only{width:100%!important}';
         (doc.head||doc.documentElement).appendChild(style);
       }
       chatRoot.style.setProperty('width','100%','important');
