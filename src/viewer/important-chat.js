@@ -168,7 +168,7 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
   return {
     dispose,openSettings,toggleTarget(data){
       if(!ready||typeof data.name!=='string'||!data.name.trim()||data.name.length>40||typeof data.add!=='boolean')return;
-      const uid=activeUid();if(!uid)return;const local=localFor(uid),name=data.name.normalize('NFC').trim(),same=value=>value.toLocaleLowerCase('ko-KR')===name.toLocaleLowerCase('ko-KR');
+      const uid=activeUid();if(!uid||data.uid!==uid||model.uid!==uid)return;const local=localFor(uid),name=data.name.normalize('NFC').trim(),same=value=>value.toLocaleLowerCase('ko-KR')===name.toLocaleLowerCase('ko-KR');
       if(data.add){if(local.names.length>=50&&!local.names.some(same)){notify('사용자는 최대 50명까지 지정할 수 있습니다.');return;}saveChannel({names:[...local.names.filter(value=>!same(value)),name],excludedNames:local.excludedNames.filter(value=>!same(value))});notify('현재 채널의 자동 수집 대상에 추가했습니다. 추가 이후의 새 채팅부터 수집합니다.');}
       else{saveChannel({names:local.names.filter(value=>!same(value))});notify('현재 채널의 수동 수집 대상에서 삭제했습니다. 역할 자동 수집 설정은 유지됩니다.');}
     },
@@ -178,7 +178,7 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
       const uid=activeUid();if(model.uid!==uid){model.select(uid);renderer.clear();setFilter();controls();}
       configure();render();
     },
-    status(value){const uid=model.uid;if(uid)statsByChannel.set(uid,value&&typeof value==='object'?value:null);diagnostics();},
+    status(value,uid){if(!uid||uid!==model.uid)return;statsByChannel.set(uid,value&&typeof value==='object'?value:null);diagnostics();},
     receive(data){
       const uid=model.uid;if(!ready||!uid||data.uid!==uid)return;
       if(Array.isArray(data.messages))receivedByChannel.set(uid,(receivedByChannel.get(uid)||0)+data.messages.length);
