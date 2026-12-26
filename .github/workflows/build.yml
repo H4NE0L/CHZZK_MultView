@@ -27,4 +27,4 @@ jobs:
           name: CHZZK-MultView-extension
           path: artifacts/*.zip
           if-no-files-found: error
-      - run: npm run publish:install
+      - run: npm run publish:install\n        if: github.ref == 'refs/heads/main'
