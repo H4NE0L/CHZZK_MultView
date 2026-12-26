@@ -125,3 +125,31 @@ test('author header counts preserve colors without double-counting metadata upda
  model.applySettings(api.settings({excludedNames:['작성자']}));assert.equal(model.authors.length,0);
  model.reset('A');model.add('A',[message],filter);model.clear();assert.equal(model.authors.length,0);
 });
+
+test('channel records, exclusions and clear operations are isolated by UID',()=>{
+ const api=setup(),model=api.create(),base=api.settings();
+ const item=(id,name,text)=>({id,name,text,role:'streamer'});
+ model.reset('A');
+ model.add('A',[item('same','작성자 A','A 기록')],base,'방송 A');
+ model.select('B');
+ model.add('B',[item('same','작성자 B','B 기록')],base,'방송 B');
+ assert.equal(model.sizeFor('A'),1);assert.equal(model.sizeFor('B'),1);
+ assert.equal(model.itemsFor('A')[0].text,'A 기록');
+ assert.equal(model.itemsFor('B')[0].text,'B 기록');
+ model.applySettings(api.settings({excludedNames:['작성자 A']}),'A');
+ assert.equal(model.sizeFor('A'),0);assert.equal(model.sizeFor('B'),1);
+ model.clear('A');
+ assert.equal(model.sizeFor('A'),0);assert.equal(model.sizeFor('B'),1);
+ assert.equal(model.latestFor('B').text,'B 기록');
+});
+test('channel-local manual targets and role switches can be combined without sharing local exclusions',()=>{
+ const api=setup();
+ const global={...api.settings(),streamers:false,managers:true,partners:true};
+ const channelA={...api.settings(),names:['수동 A'],excludedNames:['차단 A']};
+ const channelB={...api.settings(),names:['수동 B'],excludedNames:[]};
+ assert(api.matches({name:'수동 A',role:''},channelA));
+ assert(!api.matches({name:'수동 A',role:''},channelB));
+ assert(!api.matches({name:'차단 A',role:'manager'},channelA));
+ assert(api.matches({name:'일반 매니저',role:'manager'},global));
+ assert(!api.matches({name:'일반 스트리머',role:'streamer'},global));
+});
