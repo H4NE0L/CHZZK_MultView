@@ -26,6 +26,7 @@ export function create(list: HTMLElement) {
     end=Math.min(items.length,Math.max(0,end));const start=Math.max(0,end-PAGE),page=items.slice(start,end);anchor=page.length?keyOf(page[page.length-1]!):null;
     if(items.length>PAGE){if(!pager.isConnected)list.prepend(pager);older.disabled=start===0;newer.disabled=end===items.length;status.textContent=`${start+1}–${end} / ${items.length}`;}else pager.remove();
     const offset=pager.isConnected?1:0;
+    const multipleChannels=new Set(items.map(value=>value.channelUid).filter(Boolean)).size>1;
     const ids=new Set(page.map(keyOf));
     for(const [id,entry] of rendered)if(!ids.has(id)){entry.node.remove();rendered.delete(id);}
     list.querySelector('.ic-empty')?.remove();
@@ -44,7 +45,7 @@ export function create(list: HTMLElement) {
         for(const part of item.segments)text.appendChild(part.type==='image'?image(part.src,part.alt,'ic-emote'):document.createTextNode(part.text));
         const badge=(value: ChatBadge)=>{if(value.src)return image(value.src,value.alt,'ic-badge');if(value.svg){const icon=document.createElementNS('http://www.w3.org/2000/svg','svg');icon.classList.add('ic-badge');icon.setAttribute('viewBox',value.svg.viewBox);icon.setAttribute('role','img');icon.setAttribute('aria-label',value.alt);icon.style.color=value.svg.color;for(const shape of value.svg.shapes){const child=document.createElementNS('http://www.w3.org/2000/svg',shape.tag);for(const [key,input]of Object.entries(shape.attrs))child.setAttribute(key,input);icon.appendChild(child);}return icon;}const label=document.createElement('span');label.className='ic-badge-label';label.textContent=value.alt;return label;};
         const source=document.createElement('span');source.className='ic-channel';source.textContent=item.channelName||item.channelUid||'';source.title='수집한 방송';source.style.cssText='display:inline-block;margin-right:6px;color:#8995a3;font-size:10px;font-weight:500;white-space:nowrap';
-        if(new Set(items.map(value=>value.channelUid).filter(Boolean)).size>1)row.appendChild(source);
+        if(multipleChannels)row.appendChild(source);
         row.append(time,...(hideBadges?[]:item.badges.map(badge)),author,...(hideBadges?[]:item.badgesAfter.map(badge)),document.createTextNode(' '),text);
         entry?.node.replaceWith(row);entry={node:row,signature};rendered.set(key,entry);
       }
