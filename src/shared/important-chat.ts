@@ -65,7 +65,7 @@ export const importantChat = (() => {
     let uid: string | null=null,items: ChatMessage[]=[],clock=0,clearOrder=0,lastExclusions='';
     const authors=new Map<string,{name:string;nameColor:string;count:number}>();
     const byId=new Map<string,ChatMessage>(),minimumOrders=new Map<string,number>(),channels=new Set<string>();
-    const keyOf=(channel:string,id:string)=>channel+'\\u0000'+id;
+    const keyOf=(channel:string,id:string)=>channel.length+':'+channel+id;
     function countAuthor(item:ChatMessage,delta:number){const key=nameKey(item.name),current=authors.get(key),count=(current?.count||0)+delta;if(count<=0)authors.delete(key);else authors.set(key,{name:item.name,nameColor:item.nameColor||current?.nameColor||'',count});}
     function clear(reset=false){
       if(reset){clearOrder=0;minimumOrders.clear();}
