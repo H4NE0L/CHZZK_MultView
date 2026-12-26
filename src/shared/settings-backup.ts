@@ -62,7 +62,6 @@ export function parse(value: unknown): SettingsDocument {
     const local=CZImportantChat.settings(chat);
     chatChannels[legacyUid]={enabled:true,hideBadges:local.hideBadges,nativeHideBadges:local.nativeHideBadges,names:local.names,excludedNames:local.excludedNames};
   }}
-  }
   if(typeof data.chatHeight!=='number' || !Number.isFinite(data.chatHeight) || data.chatHeight<64 || data.chatHeight>1600)throw Error('채팅 영역 높이를 확인해주세요.');
   if(data.recordingProfile!=='balanced' && data.recordingProfile!=='original')throw Error('녹화 품질을 확인해주세요.');
   return {format:'cz-control-room-settings',version:1,exportedAt:typeof document.exportedAt==='string'?document.exportedAt.slice(0,80):new Date().toISOString(),data:{
