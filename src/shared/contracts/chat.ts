@@ -11,4 +11,5 @@ export interface ChatMessage {
   segments: ChatSegment[]; badges: ChatBadge[];
   badgesAfter: ChatBadge[]; nameColor: string; bodyColor: string;
   role: ChatRole; time: number | null; order: number | null;
+  channelUid?: string; channelName?: string;
 }
