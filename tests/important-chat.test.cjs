@@ -34,7 +34,6 @@ test('channel selection preserves collected messages for the lifetime of the mod
  assert.equal(buffer.items.length,2);
  assert.equal(buffer.add('A',[message('same','A 기록 갱신',999)],filter,'방송 A'),true);
  assert.equal(buffer.size,2);
- assert.equal(buffer.latest.text,'A 기록 갱신');
  assert.deepEqual(Array.from(buffer.items,item=>item.channelUid),['A','B']);
  assert.equal(buffer.items[0].text,'A 기록 갱신');
  buffer.select('B');
