@@ -252,3 +252,22 @@
 .power-diagnostic-rows { overflow-wrap:anywhere; }
 
 .mv-root[data-chat-timestamps="false"] .ic-message time { display:none; }
+
+
+/* 채널별 모아보기와 전역 자동 수집 설정 구분 */
+.ic-channel-scope {
+    margin: 0 0 12px;
+    padding: 8px 10px;
+    border: 1px solid #3a414a;
+    border-radius: 5px;
+    background: #202329;
+    color: #b9c1cc;
+    font-size: 11px;
+}
+.ic-channel-scope strong { color: #e4e9ef; }
+.ic-channel-enabled { margin: 0 0 14px; padding-bottom: 12px; border-bottom: 1px solid #34373d; }
+.ic-global-help { margin: -6px 0 12px; color: #aeb7c4; font-size: 11px; line-height: 1.5; }
+.ic-collected-settings .ic-settings-heading:not(:first-child) { margin-top: 16px; }
+.ic-option[data-role="streamers"]>span:first-child { color: #ffad59; }
+.ic-option[data-role="managers"]>span:first-child { color: #78b5ff; }
+.ic-option[data-role="partners"]>span:first-child { color: #55e2b6; }

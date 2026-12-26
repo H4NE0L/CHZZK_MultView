@@ -20,6 +20,29 @@ test('important chat bounds message data and deduplicates IDs without dropping r
  assert.equal(api.message({id:'x',name:'n',text:'t',role:'admin'}).role,'');
  assert.equal(api.message({id:'x',name:'n',text:{}}),null);
 });
+test('channel selection preserves collected messages for the lifetime of the model',()=>{
+ const api=setup(),buffer=api.create(),filter=api.settings();
+ const message=(id,text,order)=>({id,name:'작성자',text,role:'streamer',order});
+ buffer.reset('A');
+ assert(buffer.add('A',[message('same','A 기록',100)],filter,'방송 A'));
+ buffer.select('B');
+ assert.equal(buffer.size,1);
+ assert(buffer.add('B',[message('same','B 기록',200)],filter,'방송 B'));
+ assert.equal(buffer.size,2);
+ assert.equal(buffer.hasMultipleChannels,true);
+ buffer.select('A');
+ assert.equal(buffer.items.length,2);
+ assert.equal(buffer.add('A',[message('same','A 기록 갱신',999)],filter,'방송 A'),true);
+ assert.equal(buffer.size,2);
+ assert.deepEqual(Array.from(buffer.items,item=>item.channelUid),['A','B']);
+ assert.equal(buffer.items[0].text,'A 기록 갱신');
+ buffer.select('B');
+ buffer.applySettings(api.settings({excludedNames:['작성자']}),'B');
+ assert.equal(buffer.size,1);
+ assert.equal(buffer.itemsFor('A').length,1);
+ assert.equal(buffer.itemsFor('B').length,0);
+ assert.equal(buffer.hasMultipleChannels,false);
+});
 test('important chat messages still require exact frame source and CHZZK origin',()=>{
  const ctx=vm.createContext({});vm.runInContext(fs.readFileSync('src/shared/messages.js','utf8'),ctx);
  const source={},frame={contentWindow:source},data={source:'chzzk-multiview',type:'IMPORTANT_CHAT_BATCH',uid:'A',messages:[]};
@@ -103,4 +126,32 @@ test('author header counts preserve colors without double-counting metadata upda
  assert.equal(model.authors[0].count,2);assert.equal(model.authors[0].nameColor,'#aabbcc');
  model.applySettings(api.settings({excludedNames:['작성자']}));assert.equal(model.authors.length,0);
  model.reset('A');model.add('A',[message],filter);model.clear();assert.equal(model.authors.length,0);
+});
+
+test('channel records, exclusions and clear operations are isolated by UID',()=>{
+ const api=setup(),model=api.create(),base=api.settings();
+ const item=(id,name,text)=>({id,name,text,role:'streamer'});
+ model.reset('A');
+ model.add('A',[item('same','작성자 A','A 기록')],base,'방송 A');
+ model.select('B');
+ model.add('B',[item('same','작성자 B','B 기록')],base,'방송 B');
+ assert.equal(model.sizeFor('A'),1);assert.equal(model.sizeFor('B'),1);
+ assert.equal(model.itemsFor('A')[0].text,'A 기록');
+ assert.equal(model.itemsFor('B')[0].text,'B 기록');
+ model.applySettings(api.settings({excludedNames:['작성자 A']}),'A');
+ assert.equal(model.sizeFor('A'),0);assert.equal(model.sizeFor('B'),1);
+ model.clear('A');
+ assert.equal(model.sizeFor('A'),0);assert.equal(model.sizeFor('B'),1);
+ assert.equal(model.latestFor('B').text,'B 기록');
+});
+test('channel-local manual targets and role switches can be combined without sharing local exclusions',()=>{
+ const api=setup();
+ const global={...api.settings(),streamers:false,managers:true,partners:true};
+ const channelA={...api.settings(),names:['수동 A'],excludedNames:['차단 A']};
+ const channelB={...api.settings(),names:['수동 B'],excludedNames:[]};
+ assert(api.matches({name:'수동 A',role:''},channelA));
+ assert(!api.matches({name:'수동 A',role:''},channelB));
+ assert(!api.matches({name:'차단 A',role:'manager'},channelA));
+ assert(api.matches({name:'일반 매니저',role:'manager'},global));
+ assert(!api.matches({name:'일반 스트리머',role:'streamer'},global));
 });

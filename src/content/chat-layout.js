@@ -1,5 +1,3 @@
-import {create as createPowerApi} from './chat/power-api.js';
-import {readPowerBalance} from './chat/power-balance.js';
 import {createBadgePresentation} from './chat/badge-presentation.js';
 import {headerStyles} from './chat/header-style.js';
 globalThis.CZChatLayout = (() => {
@@ -104,7 +102,7 @@ globalThis.CZChatLayout = (() => {
       }
       if(!doc.getElementById('cz-chat-viewport-width')){
         const style=doc.createElement('style');style.id='cz-chat-viewport-width';
-        style.textContent='.cz-chat-width{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}html.cz-chat-width,body.cz-chat-width,.cz-chat-only{width:100%!important}.cz-native-chat-header{min-width:0!important;max-width:100%!important}';
+        style.textContent='.cz-chat-width{min-width:0!important;max-width:100%!important;box-sizing:border-box!important}html.cz-chat-width,body.cz-chat-width,.cz-chat-only{width:100%!important}';
         (doc.head||doc.documentElement).appendChild(style);
       }
       chatRoot.style.setProperty('width','100%','important');
@@ -194,13 +192,9 @@ globalThis.CZChatLayout = (() => {
       box.classList.toggle('cz-chat-input-idle',empty && !box.contains(doc.activeElement));
     });
   }
-  let lastPowerBalance=null,powerChannel='',powerReader=null,powerApiFresh=false;
-  let presentation={name:'',height:0},onHeader=null,nativeMenuOpen=false;
-  const boundRoots=new WeakSet();
-  function setPresentation(value){badgePresentation.set(value.hideBadges);presentation={name:String(value.name||'').slice(0,160),height:0};prepare();}
-  const managedHeaders=new WeakSet();
+    let onHeader=null;
+  function setPresentation(value){badgePresentation.set(value.hideBadges);}
   function isNativeHeader(header){
-    if(managedHeaders.has(header))return true;
     // Third-party collectors clone CHZZK classes but replace the title.
     // A CSS class alone is not evidence that this is the native toolbar.
     const title=[...header.querySelectorAll('h1,h2,h3,strong,span,div')].some(el=>!el.children.length && ['채팅','라이브 채팅 다시보기','실시간 채팅 다시보기'].includes(el.textContent.trim()));
@@ -210,7 +204,6 @@ globalThis.CZChatLayout = (() => {
   }
   function findHeader(scope){
     const candidates=[...scope.querySelectorAll('.cz-native-chat-header,[class*="live_chatting_header"],[class*="video_chatting_header"],[data-chat-toolbar]')].filter(isNativeHeader);
-    const owned=candidates.find(node=>managedHeaders.has(node));if(owned)return owned;
     const innermost=candidates.find(node=>!candidates.some(other=>other!==node && node.contains(other)));if(innermost)return innermost;
     for(const el of scope.querySelectorAll('h1,h2,h3,strong,span,div')){
       if(el.children.length || el.textContent.trim()!=='채팅')continue;
@@ -221,96 +214,37 @@ globalThis.CZChatLayout = (() => {
   }
   function cleanClonedControls(){
     for(const header of document.querySelectorAll('.cz-native-chat-header')){
-      if(managedHeaders.has(header))continue;
+      header.querySelectorAll('#cz-chat-settings,#cz-chat-channel,#cz-chat-power,.cz-native-menu-icon,.cz-channel-name').forEach(el=>el.remove());
+      header.querySelectorAll('.cz-native-settings').forEach(el=>{
+        el.classList.remove('cz-native-settings');
+        if(el.getAttribute('aria-label')==='치지직 채팅 설정')el.removeAttribute('aria-label');
+      });
+      header.querySelectorAll('.cz-native-action-wrapper').forEach(el=>el.classList.remove('cz-native-action-wrapper'));
       header.classList.remove('cz-native-chat-header');
-      header.querySelectorAll('#cz-chat-settings,#cz-chat-channel,#cz-chat-power,.cz-native-menu-icon').forEach(el=>el.remove());
-      header.querySelectorAll('.cz-channel-name,.cz-native-settings').forEach(el=>el.classList.remove('cz-channel-name','cz-native-settings'));
+      const restore=el=>{if(el?.style?.getPropertyValue('display')==='none'&&el.style.getPropertyPriority('display')==='important')el.style.removeProperty('display');};
+      const title=header.querySelector('[class*="header_title"],[class*="header_name"],h1,h2,h3');
+      restore(title);
+      header.querySelectorAll('[class*="font_size"],[class*="fontSize"],[class*="font-size"],[class*="header_font"],[class*="zoom"],[aria-label*="글씨"],[aria-label*="글자"],[title*="글씨"],[title*="글자"]').forEach(restore);
+      for(const el of header.querySelectorAll('*')){
+        if(el.children.length)continue;
+        const text=el.textContent.trim();
+        if(text==='채팅'||/^[0-9]+ *%$/.test(text)||/^[+−–-]$/.test(text)){
+          restore(el.closest('button')||el);
+          if(/^[0-9]+ *%$/.test(text)){restore(el.previousElementSibling);restore(el.nextElementSibling);}
+        }
+      }
     }
   }
-  function mountHeaderIcon(host,content){
-    // Keep CHZZK's SVG/path rules outside extension-owned icons.
-    const icon=document.createElement('span');icon.setAttribute('aria-hidden','true');host.appendChild(icon);
-    const shadow=icon.attachShadow({mode:'open'});
-    shadow.innerHTML='<style>:host{display:block!important;width:20px!important;height:20px!important;flex:none!important;line-height:0!important}svg{display:block;width:20px;height:20px;min-width:20px;max-width:20px;overflow:visible;fill:currentColor;stroke:none;shape-rendering:geometricPrecision;transform:none;filter:none;opacity:1}</style><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 16 16" aria-hidden="true" focusable="false">'+content+'</svg>';
-  }
+  function nativeHeader(root){const header=findHeader(root);if(header)reportHeader(header);}
   function overlayRects(){
-    return [...document.querySelectorAll('[role="dialog"],[role="menu"],[aria-modal="true"],[class^="_layer_"],[class*=" _layer_"],[class*="layer_popup"],.cz-native-chat-header div,.cz-native-chat-header ul')].filter(el=>{
+    return [...document.querySelectorAll('[role="dialog"],[role="menu"],[aria-modal="true"],[class^="_layer_"],[class*=" _layer_"],[class*="layer_popup"]')].filter(el=>{
       if(el.matches('.cz-chat-only') || el.querySelector('.cz-chat-only'))return false;
       if(!isVisible(el) || !el.children.length && !el.textContent.trim())return false;
-      const style=getComputedStyle(el),rect=el.getBoundingClientRect();if(el.closest('.cz-native-chat-header') && !el.matches('[role=dialog],[role=menu]') && (rect.width<80 || rect.height<40))return false;return el.matches('[role="dialog"],[role="menu"],[aria-modal="true"]') || ['fixed','absolute'].includes(style.position);
+      const style=getComputedStyle(el),rect=el.getBoundingClientRect();return el.matches('[role="dialog"],[role="menu"],[aria-modal="true"]') || ['fixed','absolute'].includes(style.position);
     }).slice(0,16).map(el=>{const r=el.getBoundingClientRect();return {left:r.left,top:r.top,right:r.right,bottom:r.bottom};});
   }
   function overlayOpen(){return overlayRects().length>0;}
-  function reportHeader(header){if(!onHeader)return;const rects=overlayRects();onHeader(Math.round(header.getBoundingClientRect().bottom),nativeMenuOpen||rects.length>0,rects);}
-  function updatePowerBalance(header,balance,title){
-    let badge=header.querySelector('#cz-chat-power');
-    if(!badge){badge=document.createElement('span');badge.id='cz-chat-power';badge.innerHTML='<span class="cz-power-label">통나무</span><span class="cz-power-value">—</span>';title.after(badge);}
-    const known=balance!==null||lastPowerBalance!==null;
-    const amount=lastPowerBalance?.source==='api'?lastPowerBalance.value:balance??lastPowerBalance?.value;
-    const text=known?amount.toLocaleString('ko-KR'):'—',value=badge.querySelector('.cz-power-value');
-    if(value.textContent!==text)value.textContent=text;
-    badge.dataset.known=String(known);badge.dataset.fresh=String(powerApiFresh||balance!==null);badge.title=powerApiFresh?`내 통나무 파워 ${text} · 30초마다 갱신`:balance!==null&&lastPowerBalance?.source!=='api'?`내 통나무 파워 ${text}`:known?`마지막 확인 잔액 ${text} · API 재조회 또는 프로필 확인 시 갱신됩니다`:'잔액 조회 중 · 로그인 상태와 원본 프로필을 확인해 주세요';badge.setAttribute('aria-label',badge.title);
-  }
-  function nativeHeader(root){
-    const header=findHeader(root);
-    if(!header)return;
-    managedHeaders.add(header);
-    header.classList.add('cz-native-chat-header');
-    if(!boundRoots.has(root)){
-      boundRoots.add(root);
-      root.addEventListener('click',event=>{const control=event.target.closest?.('button,[role=button]');if(control?.id==='cz-chat-settings' || event.target.closest?.('#cz-chat-channel'))return;const current=root.querySelector('.cz-native-chat-header');nativeMenuOpen=!!(control && current?.contains(control) && !nativeMenuOpen);if(current)reportHeader(current);});
-      root.addEventListener('keydown',event=>{if(event.key==='Escape'){nativeMenuOpen=false;const current=root.querySelector('.cz-native-chat-header');if(current)reportHeader(current);}});
-    }
-    const channelKey=location.pathname.replace(/\/chat\/?$/,'');
-    if(channelKey!==powerChannel){powerChannel=channelKey;lastPowerBalance=null;powerApiFresh=false;}
-    const balance=readPowerBalance(document);if(balance!==null && !powerApiFresh)lastPowerBalance={value:balance,source:'profile'};
-    const currentTitle=header.querySelector('.cz-channel-name');if(currentTitle)updatePowerBalance(header,balance,currentTitle);
-    if(nativeMenuOpen || overlayOpen()){reportHeader(header);return;}
-    let title=header.querySelector('.cz-channel-name');
-    if(!title){
-      // Keep React-owned title nodes alive; replacing textContent can detach
-      // nodes the native app still references when committing menu actions.
-      const original=header.querySelector('[class*="header_title"],[class*="header_name"],h1,h2,h3');
-      if(original && !original.querySelector('button,input,select'))original.style.setProperty('display','none','important');
-      title=document.createElement('strong');title.className='cz-channel-name';header.prepend(title);
-    }
-    if(title.textContent!==presentation.name)title.textContent=presentation.name;
-    title.title=presentation.name;
-    updatePowerBalance(header,balance,title);
-    header.querySelectorAll('[class*="font_size"],[class*="fontSize"],[class*="font-size"],[class*="header_font"],[class*="zoom"],[aria-label*="글씨"],[aria-label*="글자"],[title*="글씨"],[title*="글자"]').forEach(el=>el.style.setProperty('display','none','important'));
-    for(const el of header.querySelectorAll('*')){
-      if(el===title || el.contains(title) || el.closest('#cz-chat-settings'))continue;
-      const text=el.textContent.trim();
-      if(!el.children.length && text==='채팅')el.style.setProperty('display','none','important');
-      if((/^\d+\s*%$/.test(text) || /^[+−–-]$/.test(text)) && !el.querySelector('button')){
-        const control=el.closest('button')||el;control.style.setProperty('display','none','important');
-      }
-    }
-    for(const node of [...header.childNodes])if(node.nodeType===3 && /채팅/.test(node.textContent))node.textContent='';
-    const native=header.querySelector('.cz-native-settings')||[...header.querySelectorAll('button')].filter(el=>el.id!=='cz-chat-settings').at(-1);
-    // Only font controls are removed. User menus and prediction controls must
-    // remain owned by CHZZK, including buttons added after hydration.
-    for(const value of header.querySelectorAll('*')){
-      if(value.children.length || !/^\d+\s*%$/.test(value.textContent.trim()))continue;
-      for(const adjacent of [value.previousElementSibling,value.nextElementSibling])if(adjacent?.matches('button') && adjacent!==native)adjacent.style.setProperty('display','none','important');
-    }
-    header.querySelector('#cz-chat-settings')?.remove();
-    let channel=header.querySelector('#cz-chat-channel');
-    if(!channel){channel=document.createElement('a');channel.id='cz-chat-channel';channel.target='_blank';channel.rel='noopener noreferrer';channel.title='현재 채널 열기';channel.setAttribute('aria-label','현재 채널 열기');mountHeaderIcon(channel,'<path d="M10 1h5v5h-1.5V3.56L7.53 9.53 6.47 8.47l5.97-5.97H10V1ZM2.5 3H7v1.5H2.5v9h9V9H13v4.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 1 13.5v-9A1.5 1.5 0 0 1 2.5 3Z"/>');if(native)native.before(channel);else header.appendChild(channel);}
-    channel.href=location.origin+location.pathname.replace(/\/chat\/?$/,'');
-    if(native){
-      native.classList.add('cz-native-settings');
-      if(!native.getAttribute('aria-label'))native.setAttribute('aria-label','치지직 채팅 설정');
-      if(!native.querySelector('.cz-native-menu-icon')){const icon=document.createElement('span');icon.className='cz-native-menu-icon';mountHeaderIcon(icon,'<circle cx="8" cy="3" r="1.25"/><circle cx="8" cy="8" r="1.25"/><circle cx="8" cy="13" r="1.25"/>');native.appendChild(icon);}
-
-      let wrapper=native.parentElement;
-      while(wrapper && wrapper!==header){
-        wrapper.classList.add('cz-native-action-wrapper');wrapper=wrapper.parentElement;
-      }
-    }
-    root.querySelector('#cz-important-chat-space')?.remove();
-    const height=Math.round(header.getBoundingClientRect().bottom);if(height>=24)reportHeader(header);
-  }
+  function reportHeader(header){if(!onHeader)return;const rects=overlayRects();onHeader(Math.round(header.getBoundingClientRect().bottom),rects.length>0,rects);}
   const timestampRows='[class*="live_chatting_list_item"],[data-chat-message],[class^="_chatting_message_"],[class*=" _chatting_message_"]';
   let timestampRoot=null,timestampObserver=null,timestampsEnabled=false;
   function setTimestamps(on){
@@ -374,17 +308,12 @@ globalThis.CZChatLayout = (() => {
       prepare();
     };
     apply();
-    if(!powerReader){
-      const getUid=()=>location.pathname.match(/^\/live\/([-\w]+)(?:\/chat)?\/?$/)?.[1]||null;
-      powerReader=createPowerApi({getUid,onValue:amount=>{powerApiFresh=true;lastPowerBalance={value:amount,source:'api'};prepare();},onUnavailable:()=>{powerApiFresh=false;prepare();}});
-      powerReader.start();
-    }
     let scheduled=false;
-    const report=()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;const header=document.querySelector('.cz-native-chat-header');if(header)reportHeader(header);});};
+    const report=()=>{if(scheduled)return;scheduled=true;requestAnimationFrame(()=>{scheduled=false;const header=findHeader(document);if(header)reportHeader(header);});};
     window.addEventListener('resize',report);document.addEventListener('scroll',report,true);
     const overlays=onHeader?new MutationObserver(report):null;overlays?.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','open','aria-hidden','aria-expanded']});
-    document.addEventListener('click',event=>{const header=document.querySelector('.cz-native-chat-header');if(header && !header.contains(event.target))nativeMenuOpen=false;report();},true);
-    document.addEventListener('keydown',event=>{if(event.key==='Escape'){nativeMenuOpen=false;report();}},true);
+    document.addEventListener('click',report,true);
+    document.addEventListener('keydown',event=>{if(event.key==='Escape')report();},true);
     window.addEventListener('pagehide',()=>{overlays?.disconnect();timestampObserver?.disconnect();badgePresentation.dispose();},{once:true});
     document.addEventListener('focusin',apply);document.addEventListener('focusout',()=>queueMicrotask(apply));document.addEventListener('input',apply);
     // DOM hydration can replace the replay/chat root after its first appearance.
