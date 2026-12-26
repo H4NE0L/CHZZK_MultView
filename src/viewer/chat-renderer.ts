@@ -3,12 +3,12 @@ import type {ChatMessage,ChatBadge} from '../shared/contracts/chat';
 /** Displays validated messages only; DOM scraping and collection rules live elsewhere. */
 export function create(list: HTMLElement) {
   const PAGE=300;
-  let latest: ChatMessage[]=[],hiddenBadges=false,follow=true,end=0,anchor: string|null=null;
+  let latest: ChatMessage[]=[],hiddenBadges=false,multipleChannels=false,follow=true,end=0,anchor: string|null=null;
   const keyOf=(item:ChatMessage)=>String(item.channelUid||'')+'\\u0000'+item.id;
   const pager=document.createElement('div');pager.className='ic-pagination';
   const older=document.createElement('button'),newer=document.createElement('button'),newest=document.createElement('button'),status=document.createElement('span');
   older.textContent='이전';newer.textContent='다음';newest.textContent='최신';for(const button of [older,newer,newest])button.type='button';pager.append(older,status,newer,newest);
-  older.onclick=()=>{follow=false;end=Math.max(1,end-PAGE);anchor=null;render(latest,hiddenBadges);list.scrollTop=0;};
+  older.onclick=()=>{follow=false;end=Math.max(1,end-PAGE);anchor=null;render(latest,hiddenBadges,multipleChannels);list.scrollTop=0;};
   newer.onclick=()=>{end=Math.min(latest.length,end+PAGE);follow=end===latest.length;anchor=null;render(latest,hiddenBadges);list.scrollTop=0;};
   newest.onclick=()=>{follow=true;anchor=null;render(latest,hiddenBadges);list.scrollTop=list.scrollHeight;};
   const rendered=new Map<string,{node: HTMLDivElement; signature: string}>();
