@@ -31,7 +31,7 @@ export function create(list: HTMLElement) {
     for(const [id,entry] of rendered)if(!ids.has(id)){entry.node.remove();rendered.delete(id);}
     list.querySelector('.ic-empty')?.remove();
     page.forEach((item,index)=>{
-      const key=keyOf(item),signature=JSON.stringify([item,hideBadges]);let entry=rendered.get(key);
+      const key=keyOf(item),signature=JSON.stringify([item,hideBadges,multipleChannels]);let entry=rendered.get(key);
       if(!entry || entry.signature!==signature){
         const row=document.createElement('div');row.className='ic-message';row.dataset.role=item.role;
         const time=document.createElement('time');
