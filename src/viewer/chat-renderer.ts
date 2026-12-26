@@ -10,7 +10,7 @@ export function create(list: HTMLElement) {
   older.textContent='이전';newer.textContent='다음';newest.textContent='최신';for(const button of [older,newer,newest])button.type='button';pager.append(older,status,newer,newest);
   older.onclick=()=>{follow=false;end=Math.max(1,end-PAGE);anchor=null;render(latest,hiddenBadges,multipleChannels);list.scrollTop=0;};
   newer.onclick=()=>{end=Math.min(latest.length,end+PAGE);follow=end===latest.length;anchor=null;render(latest,hiddenBadges,multipleChannels);list.scrollTop=0;};
-  newest.onclick=()=>{follow=true;anchor=null;render(latest,hiddenBadges);list.scrollTop=list.scrollHeight;};
+  newest.onclick=()=>{follow=true;anchor=null;render(latest,hiddenBadges,multipleChannels);list.scrollTop=list.scrollHeight;};
   const rendered=new Map<string,{node: HTMLDivElement; signature: string}>();
   function image(src: string,alt: string,className: string) {
     const img=document.createElement('img');img.src=src;img.alt=alt;img.title=alt;
@@ -18,15 +18,14 @@ export function create(list: HTMLElement) {
     img.onerror=()=>{const label=document.createElement('span');label.textContent=alt;img.replaceWith(label);};
     return img;
   }
-  function render(items: ChatMessage[],hideBadges=false) {
-    latest=items;hiddenBadges=hideBadges;
+  function render(items: ChatMessage[],hideBadges=false,hasMultipleChannels=multipleChannels) {
+    latest=items;hiddenBadges=hideBadges;multipleChannels=hasMultipleChannels;
     const scrollTop=list.scrollTop,atBottom=list.scrollHeight-scrollTop-list.clientHeight<16;
     if(!items.length){follow=true;end=0;anchor=null;}
     if(follow)end=items.length;else if(anchor){const index=items.findIndex(item=>keyOf(item)===anchor);if(index>=0)end=index+1;}
     end=Math.min(items.length,Math.max(0,end));const start=Math.max(0,end-PAGE),page=items.slice(start,end);anchor=page.length?keyOf(page[page.length-1]!):null;
     if(items.length>PAGE){if(!pager.isConnected)list.prepend(pager);older.disabled=start===0;newer.disabled=end===items.length;status.textContent=`${start+1}–${end} / ${items.length}`;}else pager.remove();
     const offset=pager.isConnected?1:0;
-    const multipleChannels=new Set(items.map(value=>value.channelUid).filter(Boolean)).size>1;
     const ids=new Set(page.map(keyOf));
     for(const [id,entry] of rendered)if(!ids.has(id)){entry.node.remove();rendered.delete(id);}
     list.querySelector('.ic-empty')?.remove();
