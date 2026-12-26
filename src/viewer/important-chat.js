@@ -139,7 +139,7 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
   async function loadSettings(){
     const values=await chrome.storage.local.get([CZImportantChat.KEY,GLOBAL_KEY,CHANNEL_KEY,HEIGHT_KEY]);if(scope.isDisposed)return;
     const height=Number(values[HEIGHT_KEY]);if(Number.isFinite(height)&&height>=64&&height<=1600)desiredHeight=height;resize();
-    const legacy=CZImportantChat.settings(values[CZImportantChat.KEY]),uid=activeUid();
+    const legacy=CZImportantChat.settings(values[CZImportantChat.KEY]),uid=getState().chatUid||getState().selectedUid||null;
     if(values[GLOBAL_KEY]&&typeof values[GLOBAL_KEY]==='object')globalSettings={enabled:values[GLOBAL_KEY].enabled!==false,streamers:values[GLOBAL_KEY].streamers!==false,managers:values[GLOBAL_KEY].managers!==false,partners:values[GLOBAL_KEY].partners!==false};
     else globalSettings={enabled:legacy.enabled,streamers:legacy.streamers,managers:legacy.managers,partners:legacy.partners};
     channelSettings=values[CHANNEL_KEY]&&typeof values[CHANNEL_KEY]==='object'?values[CHANNEL_KEY]:{};
