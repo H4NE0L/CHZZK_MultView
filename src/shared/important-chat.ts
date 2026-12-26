@@ -64,13 +64,13 @@ export const importantChat = (() => {
   function create() {
     let uid: string | null=null,items: ChatMessage[]=[],clock=0,clearOrder=0,lastExclusions='';
     const authors=new Map<string,{name:string;nameColor:string;count:number}>();
-    const byId=new Map<string,ChatMessage>(),minimumOrders=new Map<string,number>();
+    const byId=new Map<string,ChatMessage>(),minimumOrders=new Map<string,number>(),channels=new Set<string>();
     const keyOf=(channel:string,id:string)=>channel+'\\u0000'+id;
     function countAuthor(item:ChatMessage,delta:number){const key=nameKey(item.name),current=authors.get(key),count=(current?.count||0)+delta;if(count<=0)authors.delete(key);else authors.set(key,{name:item.name,nameColor:item.nameColor||current?.nameColor||'',count});}
     function clear(reset=false){
       if(reset){clearOrder=0;minimumOrders.clear();}
       else{clearOrder=Math.max(clock+1,Date.now()*1000);for(const channel of minimumOrders.keys())minimumOrders.set(channel,clearOrder);}
-      items=[];byId.clear();authors.clear();clock=0;
+      items=[];byId.clear();authors.clear();channels.clear();clock=0;
     }
     return {
       reset(next: string | null){uid=next;clear(true);},
@@ -78,7 +78,9 @@ export const importantChat = (() => {
       get uid(){return uid;},
       get size(){return items.length;},
       get authors(){return Array.from(authors.values(),value=>({...value}));},
-      get items(){return items.slice();},
+      get items(){return items;},
+      get latest(){return items[items.length-1]||null;},
+      get hasMultipleChannels(){return channels.size>1},
       clear(){clear(false);},
       applySettings(filter: ChatSettings){
         const key=JSON.stringify(filter.excludedNames);if(key===lastExclusions)return;lastExclusions=key;
@@ -87,6 +89,7 @@ export const importantChat = (() => {
           if(!keep){countAuthor(item,-1);byId.delete(keyOf(item.channelUid||uid||'',item.id));}
           return keep;
         });
+        channels.clear();for(const item of items)if(item.channelUid)channels.add(item.channelUid);
       },
       add(channel: string,batch: unknown,filter: ChatSettings,channelName=''){
         if(!channel || channel!==uid || !filter.enabled || !Array.isArray(batch))return false;
@@ -108,7 +111,7 @@ export const importantChat = (() => {
             clock=Math.max(clock,order);
             let low=0,high=items.length;
             while(low<high){const middle=(low+high)>>>1;if((items[middle]!.order??0)<=order)low=middle+1;else high=middle;}
-            items.splice(low,0,item);countAuthor(item,1);
+            items.splice(low,0,item);countAuthor(item,1);channels.add(channel);
           }
           byId.set(key,item);changed=true;
         }
