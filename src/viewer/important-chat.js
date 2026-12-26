@@ -175,7 +175,7 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
     sync(force=false){
       if(getState().chatOpen===false&&dialog.open)dialog.close();
       if(force&&getFrame()){configured.delete(getFrame());presented.delete(getFrame());}
-      const uid=activeUid();if(model.uid!==uid){model.select(uid);statsByChannel.delete(uid);setFilter();controls();}
+      const uid=activeUid();if(model.uid!==uid){model.select(uid);setFilter();controls();}
       configure();render();
     },
     status(value){const uid=model.uid;if(uid)statsByChannel.set(uid,value&&typeof value==='object'?value:null);diagnostics();},
@@ -183,8 +183,8 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
       const uid=model.uid;if(!ready||!uid||data.uid!==uid)return;
       if(Array.isArray(data.messages))receivedByChannel.set(uid,(receivedByChannel.get(uid)||0)+data.messages.length);
       const current=effective(uid),channel=getState().channels.find(item=>item.uid===uid);
-      const changed=model.add(data.uid,data.messages,current,channel?.name||channel?.title||data.uid);
-      if(changed){const latest=model.latestFor(uid),added=model.sizeFor(uid)-(receivedByChannel.get(uid)?.previousSize||0);if(latest)latestByChannel.set(uid,latest.name);if(!expanded)unreadByChannel.set(uid,(unreadByChannel.get(uid)||0)+Math.max(0,added));render();}
+      const before=model.sizeFor(uid),changed=model.add(data.uid,data.messages,current,channel?.name||channel?.title||data.uid);
+      if(changed){const latest=model.latestFor(uid),added=model.sizeFor(uid)-before;if(latest)latestByChannel.set(uid,latest.name);if(!expanded)unreadByChannel.set(uid,(unreadByChannel.get(uid)||0)+Math.max(0,added));render();}
       else diagnostics();
     },
     panel
