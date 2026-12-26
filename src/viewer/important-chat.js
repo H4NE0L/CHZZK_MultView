@@ -177,7 +177,7 @@ export const importantChatPanel = {create({chatPanel,enabledControl,getFrame,get
     sync(force=false){
       if(getState().chatOpen===false&&dialog.open)dialog.close();
       if(force&&getFrame()){configured.delete(getFrame());presented.delete(getFrame());}
-      const uid=activeUid();if(model.uid!==uid){model.select(uid);renderer.clear();setFilter();controls();}
+      const uid=activeUid();if(model.uid!==uid){model.select(uid);renderer.clear();setFilter();model.applySettings(filter,uid);controls();}
       configure();render();
     },
     status(value,uid){if(!uid||uid!==model.uid)return;statsByChannel.set(uid,value&&typeof value==='object'?value:null);diagnostics();},
