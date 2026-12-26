@@ -1,7 +1,7 @@
 import type {ChatSettings, ChatMessage, ChatSegment, ChatRole, BadgeSVG} from './contracts/chat';
 const record=(value: unknown): Record<string, unknown> => value && typeof value==='object' ? value as Record<string, unknown> : {};
 export const importantChat = (() => {
-  const KEY='chzzkImportantChatV1', BATCH_SIZE=200;
+  const KEY='chzzkImportantChatV1', GLOBAL_KEY='chzzkImportantChatGlobalV1', CHANNEL_KEY='chzzkImportantChatChannelsV1', BATCH_SIZE=200;
   const clean=(value: unknown)=>typeof value==='string'?value.normalize('NFC').trim():'';
   const nameKey=(value: unknown)=>clean(value).toLocaleLowerCase('ko-KR');
   const nameList=(value: unknown)=>[...new Map((Array.isArray(value)?value:[]).filter(n=>typeof n==='string').map(n=>clean(n).slice(0,40)).filter(Boolean).map(n=>[nameKey(n),n])).values()].slice(0,50);
@@ -62,34 +62,50 @@ export const importantChat = (() => {
     return filter.enabled && !(filter.excludedNames||[]).some(n=>nameKey(n)===nameKey(item.name)) && ((item.role==='streamer' && filter.streamers) || (item.role==='manager' && filter.managers) || (item.role==='partner' && filter.partners) || filter.names.some(n=>nameKey(n)===nameKey(item.name)));
   }
   function create() {
-    let uid: string | null=null,items: ChatMessage[]=[],clock=0,clearOrder=0,lastExclusions='';
+    let uid: string | null=null,items: ChatMessage[]=[],clock=0,clearOrder=0;
+    const lastExclusions=new Map<string,string>();
     const authors=new Map<string,{name:string;nameColor:string;count:number}>();
     const byId=new Map<string,ChatMessage>(),minimumOrders=new Map<string,number>(),channels=new Set<string>();
     const keyOf=(channel:string,id:string)=>channel.length+':'+channel+id;
     function countAuthor(item:ChatMessage,delta:number){const key=nameKey(item.name),current=authors.get(key),count=(current?.count||0)+delta;if(count<=0)authors.delete(key);else authors.set(key,{name:item.name,nameColor:item.nameColor||current?.nameColor||'',count});}
+    function rebuildAuthors(){authors.clear();for(const item of items)countAuthor(item,1);}
     function clear(reset=false){
-      if(reset){clearOrder=0;minimumOrders.clear();}
+      if(reset){clearOrder=0;minimumOrders.clear();lastExclusions.clear();}
       else{clearOrder=Math.max(clock+1,Date.now()*1000);for(const channel of minimumOrders.keys())minimumOrders.set(channel,clearOrder);}
       items=[];byId.clear();authors.clear();channels.clear();clock=0;
+    }
+    function clearChannel(channel:string){
+      const removed=items.filter(item=>item.channelUid===channel);
+      if(!removed.length){minimumOrders.set(channel,Math.max(clock+1,Date.now()*1000));return;}
+      items=items.filter(item=>item.channelUid!==channel);
+      for(const item of removed)byId.delete(keyOf(channel,item.id));
+      minimumOrders.set(channel,Math.max(clock+1,Date.now()*1000));
+      channels.delete(channel);rebuildAuthors();
     }
     return {
       reset(next: string | null){uid=next;clear(true);},
       select(next: string | null){uid=next;if(next && !minimumOrders.has(next))minimumOrders.set(next,clearOrder);},
       get uid(){return uid;},
       get size(){return items.length;},
+      sizeFor(channel:string){return items.reduce((count,item)=>count+(item.channelUid===channel?1:0),0);},
       get authors(){return Array.from(authors.values(),value=>({...value}));},
+      authorsFor(channel:string){const result=new Map<string,{name:string;nameColor:string;count:number}>();for(const item of items)if(item.channelUid===channel){const key=nameKey(item.name),current=result.get(key);result.set(key,{name:item.name,nameColor:item.nameColor||current?.nameColor||'',count:(current?.count||0)+1});}return Array.from(result.values());},
       get items(){return items;},
+      itemsFor(channel:string){return items.filter(item=>item.channelUid===channel);},
       get latest(){return items[items.length-1]||null;},
+      latestFor(channel:string){for(let i=items.length-1;i>=0;i--)if(items[i]!.channelUid===channel)return items[i]!;return null;},
       get hasMultipleChannels(){return channels.size>1},
-      clear(){clear(false);},
-      applySettings(filter: ChatSettings){
-        const key=JSON.stringify(filter.excludedNames);if(key===lastExclusions)return;lastExclusions=key;
-        items=items.filter(item=>{
-          const keep=!(filter.excludedNames||[]).some(name=>nameKey(name)===nameKey(item.name));
-          if(!keep){countAuthor(item,-1);byId.delete(keyOf(item.channelUid||uid||'',item.id));}
-          return keep;
-        });
-        channels.clear();for(const item of items)if(item.channelUid)channels.add(item.channelUid);
+      clear(channel?:string){if(channel)clearChannel(channel);else clear(false);},
+      applySettings(filter: ChatSettings,channel=uid){
+        if(!channel)return;
+        const key=JSON.stringify(filter.excludedNames),previous=lastExclusions.get(channel);if(key===previous)return;lastExclusions.set(channel,key);
+        const removed=items.filter(item=>item.channelUid===channel && (filter.excludedNames||[]).some(name=>nameKey(name)===nameKey(item.name)));
+        if(!removed.length)return;
+        const removedIds=new Set(removed.map(item=>keyOf(channel,item.id)));
+        items=items.filter(item=>!removedIds.has(keyOf(item.channelUid||'',item.id)));
+        for(const item of removed)byId.delete(keyOf(channel,item.id));
+        if(!items.some(item=>item.channelUid===channel))channels.delete(channel);
+        rebuildAuthors();
       },
       add(channel: string,batch: unknown,filter: ChatSettings,channelName=''){
         if(!channel || channel!==uid || !filter.enabled || !Array.isArray(batch))return false;
@@ -119,7 +135,7 @@ export const importantChat = (() => {
       }
     };
   }
-  return {KEY,BATCH_SIZE,settings,message,matches,create,imageUrl,timestamp};
+  return {KEY,GLOBAL_KEY,CHANNEL_KEY,BATCH_SIZE,settings,message,matches,create,imageUrl,timestamp};
 })();
 
 globalThis.CZImportantChat=importantChat;
