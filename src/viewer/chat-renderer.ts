@@ -4,7 +4,7 @@ import type {ChatMessage,ChatBadge} from '../shared/contracts/chat';
 export function create(list: HTMLElement) {
   const PAGE=300;
   let latest: ChatMessage[]=[],hiddenBadges=false,multipleChannels=false,follow=true,end=0,anchor: string|null=null;
-  const keyOf=(item:ChatMessage)=>String(item.channelUid||'')+'\\u0000'+item.id;
+  const keyOf=(item:ChatMessage)=>{const channel=String(item.channelUid||'');return channel.length+':'+channel+item.id;};
   const pager=document.createElement('div');pager.className='ic-pagination';
   const older=document.createElement('button'),newer=document.createElement('button'),newest=document.createElement('button'),status=document.createElement('span');
   older.textContent='이전';newer.textContent='다음';newest.textContent='최신';for(const button of [older,newer,newest])button.type='button';pager.append(older,status,newer,newest);
