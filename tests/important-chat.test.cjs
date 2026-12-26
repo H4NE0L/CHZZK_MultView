@@ -29,15 +29,18 @@ test('channel selection preserves collected messages for the lifetime of the mod
  assert.equal(buffer.size,1);
  assert(buffer.add('B',[message('same','B 기록',200)],filter,'방송 B'));
  assert.equal(buffer.size,2);
+ assert.equal(buffer.hasMultipleChannels,true);
  buffer.select('A');
  assert.equal(buffer.items.length,2);
  assert.equal(buffer.add('A',[message('same','A 기록 갱신',999)],filter,'방송 A'),true);
  assert.equal(buffer.size,2);
+ assert.equal(buffer.latest.text,'A 기록 갱신');
  assert.deepEqual(Array.from(buffer.items,item=>item.channelUid),['A','B']);
  assert.equal(buffer.items[0].text,'A 기록 갱신');
  buffer.select('B');
  buffer.applySettings(api.settings({excludedNames:['작성자']}));
  assert.equal(buffer.size,0);
+ assert.equal(buffer.hasMultipleChannels,false);
 });
 test('important chat messages still require exact frame source and CHZZK origin',()=>{
  const ctx=vm.createContext({});vm.runInContext(fs.readFileSync('src/shared/messages.js','utf8'),ctx);
