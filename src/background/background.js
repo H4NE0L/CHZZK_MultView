@@ -22,7 +22,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     CZCookieBridge.init()
       .then(() => CZViewerTabs.open(message.initialInputs,{target:message.target==='tab'?'tab':'window'}))
       .then(sendResponse)
-      .catch(error => sendResponse({ok: false, error: String(error)}));
+      .catch(error => {
+        console.error('[치지직 통합관제실] 멀티뷰 열기 실패:', error);
+        sendResponse({ok: false, error: String(error)});
+      });
     return true;
   }
   if (message?.type === 'COOKIE_BRIDGE_INIT') {
