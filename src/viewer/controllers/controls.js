@@ -12,10 +12,12 @@ export function bind(context) {
     ui.querySelector("#chatSideBtn").addEventListener("click", toggleChatSide);
     ui.querySelector("#chatTargetSelect").addEventListener("change",event=>{
       context.state.chatUid=event.target.value||context.state.selectedUid;
+      const channel=context.state.channels.find(item=>item.uid===context.state.chatUid);
       console.info("[CZ-CHAT] 채팅 대상 변경", {uid:context.state.chatUid});
       context.updateChat?.();
       importantChat.sync(true);
       saveState();
+      showNotice("채팅 대상: "+(channel?.name||channel?.title||context.state.chatUid));
     });
     ui.querySelector("#chatSettingsBtn").addEventListener("click",()=>importantChat.openSettings('native'));
     ui.querySelector("#chatOpenChannelBtn").addEventListener("click",()=>{
@@ -28,16 +30,16 @@ export function bind(context) {
     });
     ui.querySelector("#refreshTilesBtn").addEventListener("click",()=>{
       if(mediaTools.hasRecordings()){showNotice("녹화 중에는 타일을 새로고침할 수 없습니다. 녹화를 종료한 뒤 다시 시도해주세요.");return;}
-      const frames=[...ui.querySelectorAll("#videoGrid .video-tile iframe")];
-      if(!frames.length)return;
+      const frames=[...ui.querySelectorAll("#videoGrid .video-tile iframe")].filter(frame=>frame.src&&frame.src!=="about:blank");
+      if(!frames.length){showNotice("새로고침할 방송 타일이 없습니다.");return;}
       console.info("[CZ-MULTIVIEW] 전체 타일 새로고침 시작", {count:frames.length});
       for(const frame of frames){
-        if(!frame.src || frame.src==="about:blank")continue;
         const src=frame.src;
         frame.dataset.playerReady="false";
         frame.src=src;
       }
       console.info("[CZ-MULTIVIEW] 전체 타일 새로고침 요청 완료", {count:frames.length});
+      showNotice(frames.length+"개 방송 타일 새로고침을 요청했습니다.");
     });
     ui.querySelector("#screenLockBtn").addEventListener("click", toggleScreenLock);
     bindSettings({root:ui,get state(){return context.state;},scope,save:saveState,syncShortcuts:syncShortcutSettings,openPowerDiagnostics:()=>powerDiagnostics.open()});
