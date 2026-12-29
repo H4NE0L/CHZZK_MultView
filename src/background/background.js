@@ -15,7 +15,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if(['VIEWER_REGISTER_SESSION','VIEWER_SAVE_STATE'].includes(message?.type)){CZViewerTabs.session(message,sender).then(sendResponse).catch(error=>sendResponse({ok:false,error:String(error)}));return true;}
   if(message?.type==='UNMUTE_VIEWER_TAB'){CZAudibleTabs.unmute(sender,message.tabId).then(sendResponse).catch(error=>sendResponse({ok:false,error:String(error)}));return true;}
   if (message?.type === 'OPEN_MULTIVIEW_FROM_POPUP') {
-    if (!CZMessageGuards.isExtensionPage(sender, 'src/popup/popup.html')) {
+    if (!CZMessageGuards.CZMessageGuards.isExtensionPage(sender, 'src/popup/popup.html')) {
       sendResponse({ok: false, error: '팝업 페이지에서만 멀티뷰를 열 수 있습니다.'});
       return false;
     }
