@@ -182,3 +182,70 @@
 @media (prefers-reduced-motion: reduce) {
   .ic-summary-ticker,.ic-summary[data-unread="true"] .ic-summary-ticker { animation:none; }
 }
+
+
+/* Chat settings hierarchy, active target and save feedback. */
+.ic-settings-group + .ic-settings-group {
+  margin-top:18px;
+  padding-top:16px;
+  border-top:1px solid #34373d;
+}
+.ic-settings-heading {
+  margin:0 0 8px;
+  color:#00dc9b;
+  font-size:13px;
+}
+.ic-settings-subheading {
+  display:block;
+  margin:16px 0 8px;
+  color:#cbd1da;
+  font-size:12px;
+}
+.ic-channel-scope {
+  display:grid;
+  gap:5px;
+}
+.ic-scope-title {
+  color:#929ba7;
+  font-size:10px;
+}
+.ic-channel-name {
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.ic-scope-status {
+  justify-self:start;
+  padding:2px 7px;
+  border:1px solid #39765f;
+  border-radius:10px;
+  background:#17382d;
+  color:#8de5c4;
+  font-size:10px;
+  font-weight:700;
+}
+.ic-scope-status[data-state="global-off"],
+.ic-scope-status[data-state="channel-off"],
+.ic-scope-status[data-state="no-target"] {
+  border-color:#685b43;
+  background:#332b20;
+  color:#e4c28c;
+}
+.ic-settings-feedback {
+  margin:0;
+  color:#8de5c4;
+  font-size:11px;
+  line-height:1.5;
+}
+.ic-settings-feedback:empty { display:none; }
+.ic-settings-feedback[data-state="error"] { color:#ff9a9a; }
+.ic-dialog button:focus-visible,
+.ic-dialog input:focus-visible,
+.ic-dialog summary:focus-visible,
+.ic-summary:focus-visible,
+.ic-list:focus-visible {
+  outline:2px solid #00dc9b;
+  outline-offset:3px;
+}
+.ic-dialog button:disabled { cursor:not-allowed; opacity:.45; }
