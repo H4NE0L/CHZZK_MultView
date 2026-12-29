@@ -12,7 +12,7 @@
     <div class="title-row">
       <div>
         <h1>치지직 통합관제실</h1>
-        <p class="desc">방송 URL 또는 UID를 목록에 추가한 뒤 한 번에 멀티뷰를 열 수 있습니다.</p>
+        <p class="desc">즐겨찾기 또는 방송 URL/UID로 목록을 구성하고 멀티뷰를 실행합니다.</p>
       </div>
       <span id="version" class="version-badge">v2.0.0</span>
     </div>
@@ -29,13 +29,13 @@
       <strong>즐겨찾기</strong>
       <div class="favorite-actions">
         <button id="manageGroups" class="text-btn" type="button">그룹 관리</button>
-        <button id="refreshFavorites" class="refresh-btn" type="button" title="온라인 상태 새로고침">↻</button>
+        <button id="refreshFavorites" class="refresh-btn" type="button" title="온라인 상태 새로고침 (자동 갱신: 1분)" aria-label="즐겨찾기 온라인 상태 새로고침">↻</button>
       </div>
     </div>
     <div id="favorites" class="favorite-list"></div>
     <details id="followingManager" class="popup-following"><summary>팔로잉 방송</summary><div id="followingList"></div></details>
     <div class="open-multiview-actions"><button id="openTab" class="primary" type="button" title="새 탭에 멀티뷰 열기">새 탭으로 열기</button><button id="open" class="primary" type="button" title="새 창에 멀티뷰 열기">새 창으로 열기</button></div>
-    <p id="status" class="status"></p>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
 
   </main>
   <!-- popup-scripts -->
