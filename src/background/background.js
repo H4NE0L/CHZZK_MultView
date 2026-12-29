@@ -1,4 +1,4 @@
-importScripts("../shared/session-store.js", "viewer-tabs.js", "../shared/recordings-store.js", "cookie-bridge.js");
+importScripts("../shared/session-store.js", "viewer-tabs.js", "../shared/recordings-store.js", "cookie-bridge.js", "message-guards.js");
 
 chrome.runtime.onInstalled.addListener(() => {
   CZCookieBridge.init().catch(console.error);
@@ -8,11 +8,6 @@ chrome.runtime.onStartup.addListener(() => {
   CZCookieBridge.init().catch(console.error);
 });
 
-function isExtensionPage(sender, path) {
-  return sender?.id === chrome.runtime.id &&
-    sender.frameId === 0 &&
-    sender.url?.split(/[?#]/, 1)[0] === chrome.runtime.getURL(path);
-}
 
 importScripts('audible-tabs.js');
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -20,7 +15,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if(['VIEWER_REGISTER_SESSION','VIEWER_SAVE_STATE'].includes(message?.type)){CZViewerTabs.session(message,sender).then(sendResponse).catch(error=>sendResponse({ok:false,error:String(error)}));return true;}
   if(message?.type==='UNMUTE_VIEWER_TAB'){CZAudibleTabs.unmute(sender,message.tabId).then(sendResponse).catch(error=>sendResponse({ok:false,error:String(error)}));return true;}
   if (message?.type === 'OPEN_MULTIVIEW_FROM_POPUP') {
-    if (!isExtensionPage(sender, 'src/popup/popup.html')) {
+    if (!CZMessageGuards.isExtensionPage(sender, 'src/popup/popup.html')) {
       sendResponse({ok: false, error: '팝업 페이지에서만 멀티뷰를 열 수 있습니다.'});
       return false;
     }
@@ -31,7 +26,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return true;
   }
   if (message?.type === 'COOKIE_BRIDGE_INIT') {
-    const allowed = isExtensionPage(sender, 'src/viewer/viewer.html') ||
+    const allowed = CZMessageGuards.isExtensionPage(sender, 'src/viewer/viewer.html') ||
       isExtensionPage(sender, 'src/popup/popup.html');
     if (!allowed) {
       sendResponse({ok: false, error: '허용되지 않은 쿠키 브리지 요청입니다.'});
