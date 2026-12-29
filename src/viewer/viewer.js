@@ -1774,7 +1774,26 @@
     panel.className = "important-chat-panel";
     panel.setAttribute("aria-label", "주요 채팅");
     panel.dataset.collapsed = "true";
-    panel.innerHTML = '<header class="ic-heading"><span class="ic-summary" role="button" tabindex="0" aria-label="모아보기 펼치기/접기" aria-expanded="false"></span></header><div id="cz-collected-chat-body" class="ic-body"><div class="ic-list" tabindex="0" role="region" aria-label="수집된 채팅 목록"></div></div><div class="ic-resizer" role="separator" aria-label="주요 채팅 영역 높이" aria-orientation="horizontal" tabindex="0"></div><dialog class="ic-dialog" aria-labelledby="icSettingsTitle"><header><strong id="icSettingsTitle">채팅 설정</strong><button class="ic-settings-close" type="button" aria-label="채팅 설정 닫기">✕</button></header><div class="ic-settings"><div class="ic-settings-tabs" role="tablist" aria-label="채팅 설정 대상"><button type="button" class="ic-tab" id="icNativeTab" role="tab" data-tab="native" aria-controls="icNativeSettings" aria-selected="false">기본 채팅</button><button type="button" class="ic-tab" id="icCollectedTab" role="tab" data-tab="collected" aria-controls="icCollectedSettings" aria-selected="true">모아보기</button></div><section id="icNativeSettings" class="ic-native-settings" role="tabpanel" aria-labelledby="icNativeTab" hidden><p>배지 표시는 현재 채널에만 적용합니다. 타임스탬프는 기본 채팅과 모아보기에 함께 적용합니다.</p><div class="ic-native-options"></div><div class="settings-feature"><label class="settings-option"><span>채팅 타임스탬프 <span class="settings-experimental">(실험)</span></span><span class="settings-switch"><input id="chatTimestampsEnabled" type="checkbox" role="switch" aria-label="채팅 타임스탬프" aria-describedby="chatTimestampsDescription"><span class="settings-switch-track" aria-hidden="true"></span></span></label><p id="chatTimestampsDescription">기본 OFF입니다. 켜면 확인 가능한 원본 작성 시각만 표시합니다.</p></div></section><section id="icCollectedSettings" class="ic-collected-settings" role="tabpanel" aria-labelledby="icCollectedTab"><p class="ic-channel-scope">현재 설정 대상: <strong class="ic-channel-name">방송을 선택하세요</strong></p><div class="ic-channel-enabled"></div><strong class="ic-settings-heading">채널별 표시</strong><div class="ic-collected-display-options"></div><strong class="ic-settings-heading">전역 자동 수집</strong><p class="ic-global-help">아래 역할 수집 설정은 모든 채널에 공통 적용됩니다.</p><div class="ic-options"></div><p class="ic-role-help">원본 프로필의 역할 정보와 배지·표식을 우선 확인하고, 채팅 본문의 주황·파랑·초록색을 보조 기준으로 사용합니다. 닉네임 색은 사용하지 않습니다.</p><strong class="ic-settings-heading">현재 채널의 수동 수집 대상</strong><form class="ic-form"><input class="ic-name" maxlength="40" placeholder="추가할 닉네임" aria-label="주요 채팅 사용자 닉네임"><button type="submit">추가</button></form><div class="ic-names"></div><strong class="ic-settings-heading">현재 채널의 수집 제외 대상</strong><form class="ic-exclude-form"><input class="ic-exclude-name" maxlength="40" placeholder="제외할 닉네임" aria-label="수집에서 제외할 닉네임"><button type="submit">제외</button></form><div class="ic-excluded-names ic-names"></div><p class="ic-exclude-help">제외 목록은 해당 채널에서 자동 포함·수동 추가보다 우선합니다.</p><footer class="ic-settings-footer"><button class="ic-clear" type="button">현재 채널 기록 초기화</button><details class="ic-debug"><summary>수집 점검</summary><p class="ic-diagnostics"></p><button class="ic-copy-diagnostics" type="button">점검 정보 복사</button></details></footer></section></div></dialog>';
+    panel.innerHTML = `<header class="ic-heading"><span class="ic-summary" role="button" tabindex="0" aria-label="주요 채팅 모아보기 펼치기" aria-controls="cz-collected-chat-body" aria-keyshortcuts="Enter Space" aria-expanded="false"></span></header><div id="cz-collected-chat-body" class="ic-body"><div class="ic-list" tabindex="0" role="region" aria-label="수집된 채팅 목록"></div></div><div class="ic-resizer" role="separator" aria-label="주요 채팅 영역 높이" aria-orientation="horizontal" aria-keyshortcuts="ArrowUp ArrowDown Home End" tabindex="0"></div><dialog class="ic-dialog" aria-labelledby="icSettingsTitle"><header><strong id="icSettingsTitle">채팅 설정</strong><button class="ic-settings-close" type="button" aria-label="채팅 설정 닫기">✕</button></header><div class="ic-settings"><div class="ic-settings-tabs" role="tablist" aria-label="채팅 설정 대상"><button type="button" class="ic-tab" id="icNativeTab" role="tab" data-tab="native" aria-controls="icNativeSettings" aria-selected="false">기본 채팅</button><button type="button" class="ic-tab" id="icCollectedTab" role="tab" data-tab="collected" aria-controls="icCollectedSettings" aria-selected="true">모아보기</button></div><section id="icNativeSettings" class="ic-native-settings" role="tabpanel" aria-labelledby="icNativeTab" hidden><p>배지 표시는 현재 채널에만 적용합니다. 타임스탬프는 기본 채팅과 모아보기에 함께 적용합니다.</p><div class="ic-native-options"></div><div class="settings-feature"><label class="settings-option"><span>채팅 타임스탬프 <span class="settings-experimental">(실험)</span></span><span class="settings-switch"><input id="chatTimestampsEnabled" type="checkbox" role="switch" aria-label="채팅 타임스탬프" aria-describedby="chatTimestampsDescription"><span class="settings-switch-track" aria-hidden="true"></span></span></label><p id="chatTimestampsDescription">기본 OFF입니다. 켜면 확인 가능한 원본 작성 시각만 표시합니다.</p></div></section><section id="icCollectedSettings" class="ic-collected-settings" role="tabpanel" aria-labelledby="icCollectedTab">
+  <section class="ic-settings-group ic-global-settings" aria-labelledby="icGlobalSettingsHeading">
+    <h3 id="icGlobalSettingsHeading" class="ic-settings-heading">전역 자동 수집</h3>
+    <p id="icGlobalSettingsHelp" class="ic-global-help">아래 역할 수집 규칙은 모든 채널에 공통 적용됩니다. 전체 채팅 수집 ON/OFF는 멀티뷰 설정 → 채팅에서 관리합니다.</p>
+    <div class="ic-options"></div>
+    <p class="ic-role-help">원본 프로필의 역할 정보와 배지·표식을 우선 확인하고, 채팅 본문의 주황·파랑·초록색을 보조 기준으로 사용합니다. 닉네임 색은 사용하지 않습니다.</p>
+  </section>
+  <section class="ic-settings-group ic-channel-settings" aria-labelledby="icChannelSettingsHeading">
+    <p class="ic-channel-scope"><span class="ic-scope-title">현재 설정 대상</span><strong class="ic-channel-name">방송을 선택하세요</strong><span id="icChannelScopeStatus" class="ic-scope-status" role="status" aria-live="polite">대상 방송 없음</span></p>
+    <h3 id="icChannelSettingsHeading" class="ic-settings-heading">채널별 설정</h3>
+    <div class="ic-channel-enabled"></div>
+    <strong class="ic-settings-subheading">표시 옵션</strong><div class="ic-collected-display-options"></div>
+    <strong class="ic-settings-subheading">수동 수집 대상</strong>
+    <form class="ic-form"><input class="ic-name" maxlength="40" placeholder="추가할 닉네임" aria-label="주요 채팅 사용자 닉네임"><button type="submit">추가</button></form><div class="ic-names"></div>
+    <strong class="ic-settings-subheading">수집 제외 대상</strong>
+    <form class="ic-exclude-form"><input class="ic-exclude-name" maxlength="40" placeholder="제외할 닉네임" aria-label="수집에서 제외할 닉네임"><button type="submit">제외</button></form><div class="ic-excluded-names ic-names"></div>
+    <p class="ic-exclude-help">제외 목록은 해당 채널에서 자동 포함·수동 추가보다 우선합니다.</p>
+  </section>
+  <footer class="ic-settings-footer"><p class="ic-settings-feedback" role="status" aria-live="polite"></p><button class="ic-clear" type="button">현재 채널 기록 초기화</button><details class="ic-debug"><summary>수집 점검</summary><p class="ic-diagnostics"></p><button class="ic-copy-diagnostics" type="button">점검 정보 복사</button></details></footer>
+</section></div></dialog>`;
     chatPanel.insertBefore(panel, chatPanel.querySelector(".chat-frame-wrap"));
     const dialog = panel.querySelector(".ic-dialog"), $ = (selector) => panel.querySelector(selector) || dialog.querySelector(selector), handle = $(".ic-resizer");
     chatPanel.appendChild(dialog);
@@ -1805,7 +1824,10 @@
       controls();
       configure();
       render();
-      chrome.storage.local.set({ [GLOBAL_KEY]: globalSettings }).catch((error) => notify("전역 채팅 설정 저장 실패: " + error.message));
+      chrome.storage.local.set({ [GLOBAL_KEY]: globalSettings }).then(() => setFeedback("전역 설정 저장 완료")).catch((error) => {
+        setFeedback("전역 설정 저장 실패", "error");
+        notify("전역 채팅 설정 저장 실패: " + error.message);
+      });
     }
     function saveChannel(patch) {
       const uid = activeUid();
@@ -1820,7 +1842,16 @@
       controls();
       configure();
       render();
-      chrome.storage.local.set({ [CHANNEL_KEY]: channelSettings }).catch((error) => notify("채널별 채팅 설정 저장 실패: " + error.message));
+      chrome.storage.local.set({ [CHANNEL_KEY]: channelSettings }).then(() => setFeedback("현재 채널 설정 저장 완료")).catch((error) => {
+        setFeedback("채널별 채팅 설정 저장 실패", "error");
+        notify("채널별 채팅 설정 저장 실패: " + error.message);
+      });
+    }
+    function setFeedback(message, kind = "success") {
+      const status = $(".ic-settings-feedback");
+      if (!status) return;
+      status.textContent = message;
+      status.dataset.state = kind;
     }
     function makeSwitch(key, title, target) {
       const label = document.createElement("label");
@@ -1844,6 +1875,7 @@
       return input;
     }
     const channelEnabledControl = makeSwitch("channelEnabled", "이 채널 모아보기 사용", ".ic-channel-enabled");
+    channelEnabledControl.setAttribute("aria-describedby", "icChannelScopeStatus");
     for (const [key, title, target] of [
       ["nativeHideBadges", "배지 표시", ".ic-native-options"],
       ["hideBadges", "배지 표시", ".ic-collected-display-options"],
@@ -1914,6 +1946,7 @@
       handle.setAttribute("aria-valuemin", String(min));
       handle.setAttribute("aria-valuemax", String(max));
       handle.setAttribute("aria-valuenow", String(height));
+      handle.setAttribute("aria-valuetext", "주요 채팅 영역 높이 " + height + "픽셀");
     }
     function storeHeight() {
       chrome.storage.local.set({ [HEIGHT_KEY]: desiredHeight }).catch((error) => notify("주요 채팅 높이 저장 실패: " + error.message));
@@ -2013,7 +2046,7 @@
       ticker.textContent = message;
       summary.replaceChildren(ticker);
       summary.title = message;
-      summary.setAttribute("aria-label", message);
+      summary.setAttribute("aria-label", (expanded ? "주요 채팅 접기. " : "주요 채팅 펼치기. ") + message);
       summary.dataset.unread = String(unread > 0);
       if (expanded && !panel.hidden) renderer.render(items, filter.hideBadges, false);
       diagnostics();
@@ -2027,8 +2060,13 @@
       channelEnabledControl.disabled = !ready || !uid;
       for (const key of ["streamers", "managers", "partners"]) $(".ic-" + key).checked = globalSettings[key];
       for (const key of ["hideBadges", "nativeHideBadges"]) $(".ic-" + key).checked = !local[key];
-      $(".ic-channel-name").textContent = getState().channels.find((item) => item.uid === uid)?.name || getState().channels.find((item) => item.uid === uid)?.title || uid || "방송을 선택하세요";
+      const channel = getState().channels.find((item) => item.uid === uid);
+      $(".ic-channel-name").textContent = channel?.name || channel?.title || uid || "방송을 선택하세요";
       $(".ic-channel-name").title = uid || "";
+      const scopeStatus = $(".ic-scope-status");
+      const scopeState = !uid ? "no-target" : !globalSettings.enabled ? "global-off" : !local.enabled ? "channel-off" : "enabled";
+      scopeStatus.dataset.state = scopeState;
+      scopeStatus.textContent = scopeState === "no-target" ? "대상 방송 없음" : scopeState === "global-off" ? "전역 수집 OFF" : scopeState === "channel-off" ? "이 채널 수집 OFF" : "수집 설정 ON";
       $(".ic-form").querySelector("button").disabled = !ready || !uid;
       $(".ic-name").disabled = !ready || !uid;
       $(".ic-exclude-form").querySelector("button").disabled = !ready || !uid;
@@ -2103,6 +2141,7 @@
       unreadByChannel.set(uid, 0);
       latestByChannel.delete(uid);
       render();
+      setFeedback("현재 채널의 모아보기 기록을 초기화했습니다.");
     };
     async function loadSettings() {
       const values = await chrome.storage.local.get([CZImportantChat.KEY, GLOBAL_KEY, CHANNEL_KEY, HEIGHT_KEY]);
@@ -2527,7 +2566,7 @@
 </section>
               <section id="settingsChatPanel" role="tabpanel" aria-labelledby="settingsChatTab" data-settings-panel="chat" hidden>
                 <div class="settings-feature">
-                <div class="settings-option"><label for="importantChatEnabled">전역 채팅 수집 사용</label><div class="settings-option-actions"><label class="settings-switch"><input id="importantChatEnabled" type="checkbox" role="switch" aria-label="채팅 모아보기 사용" aria-describedby="importantChatDescription"><span class="settings-switch-track" aria-hidden="true"></span></label></div></div>
+                <div class="settings-option"><label for="importantChatEnabled">전역 채팅 수집 사용</label><div class="settings-option-actions"><label class="settings-switch"><input id="importantChatEnabled" type="checkbox" role="switch" aria-label="전체 채널 채팅 수집 사용" aria-describedby="importantChatDescription"><span class="settings-switch-track" aria-hidden="true"></span></label></div></div>
                 <p id="importantChatDescription">전체 채널의 채팅 수집을 켜거나 끕니다. 채널별 모아보기 사용 여부는 채팅 설정에서 별도로 관리합니다.</p>
               </div>
                 <p>채팅 열기·위치 변경·대상 방송·세부 설정은 채팅 패널 상단에서 관리합니다.</p></section>
@@ -2752,10 +2791,12 @@
     ui.querySelector("#chatSideBtn").addEventListener("click", toggleChatSide);
     ui.querySelector("#chatTargetSelect").addEventListener("change", (event) => {
       context.state.chatUid = event.target.value || context.state.selectedUid;
+      const channel = context.state.channels.find((item) => item.uid === context.state.chatUid);
       console.info("[CZ-CHAT] 채팅 대상 변경", { uid: context.state.chatUid });
       context.updateChat?.();
       importantChat.sync(true);
       saveState();
+      showNotice("채팅 대상: " + (channel?.name || channel?.title || context.state.chatUid));
     });
     ui.querySelector("#chatSettingsBtn").addEventListener("click", () => importantChat.openSettings("native"));
     ui.querySelector("#chatOpenChannelBtn").addEventListener("click", () => {
@@ -2771,16 +2812,19 @@
         showNotice("녹화 중에는 타일을 새로고침할 수 없습니다. 녹화를 종료한 뒤 다시 시도해주세요.");
         return;
       }
-      const frames = [...ui.querySelectorAll("#videoGrid .video-tile iframe")];
-      if (!frames.length) return;
+      const frames = [...ui.querySelectorAll("#videoGrid .video-tile iframe")].filter((frame) => frame.src && frame.src !== "about:blank");
+      if (!frames.length) {
+        showNotice("새로고침할 방송 타일이 없습니다.");
+        return;
+      }
       console.info("[CZ-MULTIVIEW] 전체 타일 새로고침 시작", { count: frames.length });
       for (const frame of frames) {
-        if (!frame.src || frame.src === "about:blank") continue;
         const src = frame.src;
         frame.dataset.playerReady = "false";
         frame.src = src;
       }
       console.info("[CZ-MULTIVIEW] 전체 타일 새로고침 요청 완료", { count: frames.length });
+      showNotice(frames.length + "개 방송 타일 새로고침을 요청했습니다.");
     });
     ui.querySelector("#screenLockBtn").addEventListener("click", toggleScreenLock);
     bind({ root: ui, get state() {
