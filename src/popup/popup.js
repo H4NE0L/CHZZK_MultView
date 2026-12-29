@@ -225,10 +225,17 @@ async function openMultiView(target='window') {
       target,
       initialInputs: multiList.map(x => x.uid.startsWith('video:') ? `video/${x.uid.slice(6)}` : x.uid)
     });
-    if (!result?.ok) { setStatus("멀티뷰 페이지를 열지 못했습니다.", true); return; }
+    if (!result?.ok) {
+      console.error("[CZ 통제실] 멀티뷰 열기 실패:", result?.error || "응답 없음", result);
+      setStatus(result?.error ? `멀티뷰 페이지를 열지 못했습니다: ${result.error}` : "멀티뷰 페이지를 열지 못했습니다.", true);
+      return;
+    }
     setStatus(`${destination}에 멀티뷰를 열었습니다.`);
     window.close();
-  } catch (err) { setStatus("멀티뷰를 열지 못했습니다.", true); }
+  } catch (err) {
+    console.error("[CZ 통제실] 멀티뷰 열기 요청 실패:", err);
+    setStatus(`멀티뷰를 열지 못했습니다: ${err?.message || err}`, true);
+  }
 }
 
 uidInput.addEventListener("keydown", e => { if (e.key === "Enter") addToList(); });
