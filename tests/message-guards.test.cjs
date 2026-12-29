@@ -11,12 +11,12 @@ function fixture(){
   return context.CZMessageGuards;
 }
 
-test('extension message guard accepts only the expected top-level extension page',()=>{
+test('extension message guard validates extension ID and exact page URL',()=>{
   const guard=fixture();
   assert.equal(guard.isExtensionPage({id:'extension-id',frameId:0,url:'chrome-extension://extension-id/src/popup/popup.html'},'src/popup/popup.html'),true);
-  assert.equal(guard.isExtensionPage({id:'extension-id',frameId:0,url:'chrome-extension://extension-id/src/popup/popup.html?tab=1#x'},'src/popup/popup.html'),true);
-  assert.equal(guard.isExtensionPage({id:'extension-id',frameId:0,url:'chrome-extension://extension-id/src/viewer/viewer.html'},'src/popup/popup.html'),false);
-  assert.equal(guard.isExtensionPage({id:'extension-id',frameId:3,url:'chrome-extension://extension-id/src/popup/popup.html'},'src/popup/popup.html'),false);
-  assert.equal(guard.isExtensionPage({id:'foreign-extension',frameId:0,url:'chrome-extension://extension-id/src/popup/popup.html'},'src/popup/popup.html'),false);
-  assert.equal(guard.isExtensionPage({id:'extension-id',frameId:0,url:'https://chzzk.naver.com/live/test'},'src/popup/popup.html'),false);
+  assert.equal(guard.isExtensionPage({id:'extension-id',url:'chrome-extension://extension-id/src/popup/popup.html?tab=1#x'},'src/popup/popup.html'),true);
+  assert.equal(guard.isExtensionPage({id:'extension-id',url:'chrome-extension://extension-id/src/viewer/viewer.html'},'src/popup/popup.html'),false);
+  assert.equal(guard.isExtensionPage({id:'foreign-extension',url:'chrome-extension://extension-id/src/popup/popup.html'},'src/popup/popup.html'),false);
+  assert.equal(guard.isExtensionPage({id:'extension-id',url:'https://chzzk.naver.com/live/test'},'src/popup/popup.html'),false);
+  assert.equal(guard.isExtensionPage({id:'extension-id'},'src/popup/popup.html'),false);
 });
