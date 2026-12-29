@@ -7,16 +7,16 @@ globalThis.CZCookieBridge = (() => {
   const queues = new Map();
 
   function partitionKey() {
-    return {topLevelSite: `chrome-extension://${chrome.runtime.id}`};
+    return {topLevelSite: \`chrome-extension://\${chrome.runtime.id}\`};
   }
 
   function cookieDomain(cookie) {
-    return String(cookie?.domain || '').replace(/^\\./, '').toLowerCase();
+    return String(cookie?.domain || '').replace(/^\./, '').toLowerCase();
   }
 
   function findDefinition(cookie) {
     return COOKIE_DEFS.find(def =>
-      def.name === cookie?.name && cookieDomain(cookie) === def.domain.replace(/^\\./, '')
+      def.name === cookie?.name && cookieDomain(cookie) === def.domain.replace(/^\./, '')
     );
   }
 
