@@ -23,7 +23,7 @@ GitHub Actions는 PR과 main에서 `npm ci` 직후 `npm audit --audit-level=mode
 2. Naver에 로그인한 상태에서 팝업으로 멀티뷰를 열고 방송 플레이어와 채팅 로그인이 정상인지 확인합니다.
 3. 원본 Naver 세션에서 로그아웃한 뒤 새 멀티뷰를 열어 인증이 계속 유지되지 않는지 확인합니다. 가능하면 DevTools에서 `nid.naver.com`의 `NID_AUT` 또는 `NID_SES`를 개별 삭제한 뒤 새 멀티뷰에서 해당 세션이 재사용되지 않는지도 확인합니다.
 4. 일반 CHZZK 페이지의 멀티뷰 열기, 팝업의 새 탭·새 창 실행, CHZZK 하위 프레임 로딩이 정상인지 확인합니다.
-5. GitHub Actions PR 빌드에서는 패키징만 수행되고, `contents: write` 권한을 사용하는 release 게시 작업은 main에서만 실행되는지 확인합니다.
+5. GitHub Actions PR 빌드에서는 감사·검증·패키징을 수행하고, `contents: write` 권한을 사용하는 release 게시 작업은 main에서만 실행되는지 확인합니다.
 
 ## 실제 Chrome 확인 순서
 
