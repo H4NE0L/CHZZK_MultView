@@ -137,5 +137,9 @@ test('service-worker entry imports local modules and routes an authorized popup 
   });
   assert.equal(result.ok,true);
   assert(f.tabs[0].url.startsWith(f.base));
-  assert.equal(listeners[0]({type:'OPEN_MULTIVIEW_FROM_POPUP'},{id:'test',frameId:0,url:'https://chzzk.naver.com/live/aaaaaa'},() => assert.fail('unauthorized response')),undefined);
+  let rejected;
+  assert.equal(listeners[0]({type:'OPEN_MULTIVIEW_FROM_POPUP'},{id:'test',frameId:0,url:'https://chzzk.naver.com/live/aaaaaa'},response=>{rejected=response;}),false);
+  assert.equal(rejected.ok,false);
+  assert.match(rejected.error,/팝업 페이지/);
+  assert.equal(listeners[0]({type:'OPEN_MULTIVIEW_FROM_POPUP'},{id:'foreign'},() => assert.fail('external sender should be ignored')),undefined);
 });
