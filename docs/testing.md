@@ -11,7 +11,7 @@ npm run verify
 
 `npm run verify`는 타입 검사, 빌드, 단위·브라우저·백업·미디어·채팅 테스트를 순서대로 실행합니다. `npm test`는 기본 빌드와 단위 테스트를 실행하므로 전체 검증을 대신하지 않습니다.
 
-GitHub Actions는 PR과 main에서 타입 검사, `npm test`(단위 테스트), 패키징을 자동 실행합니다. 브라우저·백업·미디어·채팅 전체 검증은 현재 `npm run verify`로 별도 실행합니다. 전체 테스트를 CI에 추가하는 작업은 후속 개선 대상으로 둡니다.
+GitHub Actions는 PR과 main에서 `npm ci` 직후 `npm audit --audit-level=moderate`, 타입 검사, `npm test`(단위 테스트), 패키징을 자동 실행합니다. 브라우저·백업·미디어·채팅 전체 검증은 현재 `npm run verify`로 별도 실행합니다. 전체 테스트를 CI에 추가하는 작업은 후속 개선 대상으로 둡니다.
 
 쿠키 브리지 회귀 테스트는 `tests/cookie-bridge.test.cjs`에서 실행되며, 원본 쿠키의 최초 복제·삭제·덮어쓰기·파티션 이벤트 무시·오래된 복제본 정리를 검사합니다. 이 테스트는 Chrome 쿠키 API를 모의하므로 실제 브라우저의 파티션 쿠키 및 Naver 로그인 동작을 대체하지 않습니다.
 
