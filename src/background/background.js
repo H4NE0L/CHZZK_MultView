@@ -27,7 +27,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message?.type === 'COOKIE_BRIDGE_INIT') {
     const allowed = CZMessageGuards.isExtensionPage(sender, 'src/viewer/viewer.html') ||
-      isExtensionPage(sender, 'src/popup/popup.html');
+      CZMessageGuards.isExtensionPage(sender, 'src/popup/popup.html');
     if (!allowed) {
       sendResponse({ok: false, error: '허용되지 않은 쿠키 브리지 요청입니다.'});
       return false;
