@@ -20,6 +20,7 @@
   var favorites = [];
   var favoriteGroups = [];
   var multiList = [];
+  var FAVORITE_REFRESH_INTERVAL_MS = 6e4;
   function setStatus(text, error = false) {
     statusEl.textContent = text;
     statusEl.style.color = error ? "#ff7070" : "#999";
@@ -46,6 +47,8 @@
     return CZFavoritesStore.itemsForGroup(favorites, group);
   }
   function renderFavorites() {
+    const openGroups = new Map([...favoritesEl.querySelectorAll(".favorite-group")].map((group) => [group.dataset.group, group.open]));
+    const scrollTop = favoritesEl.scrollTop;
     ensureGroups();
     const groups = [...favoriteGroups, ...getGroupItems("").length ? [""] : []];
     favoritesEl.innerHTML = groups.map((group) => {
@@ -60,6 +63,10 @@
       <div class="favorite-group-items">${items.map(renderFavoriteRow).join("") || '<div class="favorite-empty">표시할 방송이 없습니다.</div>'}</div>
     </details>`;
     }).join("");
+    favoritesEl.querySelectorAll(".favorite-group").forEach((group) => {
+      if (openGroups.has(group.dataset.group)) group.open = openGroups.get(group.dataset.group);
+    });
+    favoritesEl.scrollTop = scrollTop;
     bindFavoriteEvents();
     CZGroupManager.decorate(document);
   }
@@ -111,11 +118,11 @@
     const snapshot = await CZFavoritesStore.read();
     favorites = snapshot.favorites;
     favoriteGroups = snapshot.groups;
-    if (refreshOnline) await refreshFavoriteOnlineStatus(false);
+    if (refreshOnline) await refreshFavoriteOnlineStatus(false, { persist: true });
     renderFavorites();
     renderList();
   }
-  var fetchLiveInfo = CZChzzkApi.fetchFavoriteInfo;
+  var fetchLiveInfo = CZChzzkApi.fetchLiveInfo;
   var favoriteRefreshInFlight = null;
   function refreshFavoriteOnlineStatus(...args) {
     if (favoriteRefreshInFlight) return favoriteRefreshInFlight;
@@ -125,14 +132,54 @@
     return favoriteRefreshInFlight;
   }
   async function performFavoriteOnlineRefresh(showStatus = true, { persist = showStatus } = {}) {
-    if (!favorites.length) return;
+    if (!favorites.length) {
+      if (showStatus) setStatus("조회할 즐겨찾기 방송이 없습니다.");
+      return { changed: false, updatedCount: 0, failedCount: 0 };
+    }
     if (showStatus) setStatus("즐겨찾기 온라인 상태를 확인하는 중...");
-    const uids = favorites.map((f) => f.uid);
-    const results = await CZChzzkApi.parallelMap(uids, (uid) => fetchLiveInfo(uid, { throwOnError: true }));
-    const updates = Object.fromEntries(uids.map((uid, i) => [uid, results[i]]));
-    if (persist) applyFavoriteSnapshot(await CZFavoritesStore.writeInfo(updates));
-    else favorites = CZFavoritesStore.mergeInfo(favorites, updates);
-    if (showStatus) setStatus("즐겨찾기 온라인 상태를 갱신했습니다.");
+    const requested = favorites.map((favorite) => ({ ...favorite }));
+    const results = await CZChzzkApi.parallelMap(requested, async (favorite) => {
+      try {
+        const info = await fetchLiveInfo(favorite.uid, { throwOnError: true });
+        if ((!favorite.name || favorite.name === favorite.uid) && typeof CZChzzkApi.fetchChannelName === "function") {
+          const name = await CZChzzkApi.fetchChannelName(favorite.uid);
+          if (name) {
+            info.name = name;
+            info.title = name;
+          }
+        }
+        return { uid: favorite.uid, info };
+      } catch (error) {
+        return { uid: favorite.uid, error };
+      }
+    });
+    const updates = Object.fromEntries(results.filter((result) => result.info).map((result) => [result.uid, result.info]));
+    const updatedCount = Object.keys(updates).length;
+    const failedCount = results.length - updatedCount;
+    if (!updatedCount) {
+      if (showStatus) setStatus("온라인 상태를 확인하지 못했습니다. 기존 상태를 유지합니다.", true);
+      return { changed: false, updatedCount: 0, failedCount };
+    }
+    const previous = favorites;
+    const next = CZFavoritesStore.mergeInfo(previous, updates);
+    const fields = ["online", "openAt", "category", "viewerCount", "name", "title", "liveTitle"];
+    const changed = next.some((favorite, index) => fields.some((key) => !Object.is(favorite[key], previous[index]?.[key])));
+    if (persist && changed) {
+      try {
+        applyFavoriteSnapshot(await CZFavoritesStore.writeInfo(updates));
+      } catch (error) {
+        favorites = next;
+        console.warn("즐겨찾기 상태 저장 실패:", error);
+        if (showStatus) setStatus("방송 상태는 갱신했지만 저장에 실패했습니다.", true);
+        return { changed, updatedCount, failedCount, persistFailed: true };
+      }
+    } else {
+      favorites = next;
+    }
+    if (showStatus) {
+      setStatus(failedCount ? `즐겨찾기 ${updatedCount}개 갱신, ${failedCount}개 확인 실패 (기존 상태 유지)` : "즐겨찾기 온라인 상태를 갱신했습니다.");
+    }
+    return { changed, updatedCount, failedCount };
   }
   function addToList(value = uidInput.value) {
     const uid = uidFromInput(value);
@@ -219,12 +266,12 @@
   setInterval(async () => {
     if (favoriteRefreshInFlight || document.querySelector('[data-dragging="true"]')) return;
     try {
-      await refreshFavoriteOnlineStatus(false, { persist: true });
-      renderFavorites();
+      const result = await refreshFavoriteOnlineStatus(false, { persist: true });
+      if (result.changed) renderFavorites();
     } catch (error) {
       console.warn("즐겨찾기 자동 상태 조회 실패:", error);
     }
-  }, 3e4);
+  }, FAVORITE_REFRESH_INTERVAL_MS);
   renderVersion();
   var favoritesReloadPending = false;
   CZFavoritesStore.subscribe(() => {
