@@ -4,7 +4,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const root=process.env.CZ_TEST_ROOT || path.resolve(__dirname,'..');
 
-test('manifest scopes host access to CHZZK and Naver cookie bridging while retaining required browser permissions',()=>{
+test('manifest limits host access and explicitly retains the tabs permission required by existing behavior',()=>{
   const manifest=JSON.parse(fs.readFileSync(path.join(root,'manifest.json'),'utf8'));
   assert.equal(manifest.version,'3.2.4');
   assert.deepEqual(manifest.host_permissions,[
