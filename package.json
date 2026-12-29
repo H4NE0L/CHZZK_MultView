@@ -1,6 +1,6 @@
 {
   "name": "chzzk-control-room",
-  "version": "3.2.3",
+  "version": "3.2.4",
   "private": true,
   "description": "치지직 통합관제실 development tools",
   "engines": {
