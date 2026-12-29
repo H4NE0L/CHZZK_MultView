@@ -120,7 +120,7 @@ export const html = `
 </section>
               <section id="settingsChatPanel" role="tabpanel" aria-labelledby="settingsChatTab" data-settings-panel="chat" hidden>
                 <div class="settings-feature">
-                <div class="settings-option"><label for="importantChatEnabled">전역 채팅 수집 사용</label><div class="settings-option-actions"><label class="settings-switch"><input id="importantChatEnabled" type="checkbox" role="switch" aria-label="채팅 모아보기 사용" aria-describedby="importantChatDescription"><span class="settings-switch-track" aria-hidden="true"></span></label></div></div>
+                <div class="settings-option"><label for="importantChatEnabled">전역 채팅 수집 사용</label><div class="settings-option-actions"><label class="settings-switch"><input id="importantChatEnabled" type="checkbox" role="switch" aria-label="전체 채널 채팅 수집 사용" aria-describedby="importantChatDescription"><span class="settings-switch-track" aria-hidden="true"></span></label></div></div>
                 <p id="importantChatDescription">전체 채널의 채팅 수집을 켜거나 끕니다. 채널별 모아보기 사용 여부는 채팅 설정에서 별도로 관리합니다.</p>
               </div>
                 <p>채팅 열기·위치 변경·대상 방송·세부 설정은 채팅 패널 상단에서 관리합니다.</p></section>
