@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const vm=require('node:vm');
 const fs=require('node:fs');
 const path=require('node:path');
+const root=process.env.CZ_TEST_ROOT || path.resolve(__dirname,'..');
 
 function fixture(initial=[]) {
   const source=new Map(initial.map(cookie=>[cookie.name,{...cookie}]));
@@ -18,7 +19,7 @@ function fixture(initial=[]) {
     }
   };
   const context=vm.createContext({chrome,console,Map,Promise,Object,String});
-  vm.runInContext(fs.readFileSync(path.join(__dirname,'../src/background/cookie-bridge.js'),'utf8'),context);
+  vm.runInContext(fs.readFileSync(path.join(root,'src/background/cookie-bridge.js'),'utf8'),context);
   return {bridge:context.CZCookieBridge,source,mirrors,operations,getCalls,emit:info=>changed(info)};
 }
 const cookie=(name,value)=>({name,value,domain:'.naver.com',path:'/',secure:true,httpOnly:true,hostOnly:false,session:false,storeId:'0'});
