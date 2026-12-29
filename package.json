@@ -22,7 +22,7 @@
   "devDependencies": {
     "@types/chrome": "0.3.7",
     "esbuild": "0.28.2",
-    "fflate": "0.8.2",
+    "fflate": "0.8.4",
     "playwright": "1.62.1",
     "typescript": "5.9.3"
   }
