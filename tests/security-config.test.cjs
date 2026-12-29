@@ -20,7 +20,7 @@ test('manifest grants only the host access required by CHZZK and Naver cookie br
 
 test('workflow pins every third-party action and scopes write access to publishing',()=>{
   const workflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/build.yml'),'utf8');
-  const uses=[...workflow.matchAll(/^\s*- uses: ([^\s]+)$/gm)].map(match=>match[1]);
+  const uses=[...workflow.matchAll(/^\s*- uses: ([^\s#]+)(?:\s+#.*)?$/gm)].map(match=>match[1]);
   assert(uses.length>0);
   for(const action of uses)assert.match(action,/@[a-f0-9]{40}$/);
   assert.match(workflow,/^permissions:\n  contents: read$/m);
