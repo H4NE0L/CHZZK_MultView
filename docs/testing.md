@@ -13,7 +13,7 @@ npm run verify
 
 GitHub Actions는 PR과 main에서 타입 검사, `npm test`(단위 테스트), 패키징을 자동 실행합니다. 브라우저·백업·미디어·채팅 전체 검증은 현재 `npm run verify`로 별도 실행합니다. 전체 테스트를 CI에 추가하는 작업은 후속 개선 대상으로 둡니다.
 
-테스트 스크립트는 소스가 아니라 실제 `dist` 산출물을 검사합니다. Chromium 경로를 직접 지정하려면 `CHROMIUM_PATH` 환경 변수를 사용합니다. 세부 구현과 모듈 경계는 [아키텍처 안내](architecture.md)를 참고하세요.
+테스트 스크립트는 소스가 아니라 실제 `dist` 산출물을 검사합니다. 클라우드 Chromium은 확장 관리의 개발자 모드가 관리자 정책으로 제어되어 실제 MV3 등록 검사를 완료하지 못할 수 있으므로, 로그인·실방송·DNR 적용·다른 확장과의 호환은 사용자 Chrome에서 확인해야 합니다. Chromium 경로를 직접 지정하려면 `CHROMIUM_PATH` 환경 변수를 사용합니다. 세부 구현과 모듈 경계는 [아키텍처 안내](architecture.md)를 참고하세요.
 
 ## 실제 Chrome 확인 순서
 
