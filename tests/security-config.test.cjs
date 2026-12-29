@@ -21,10 +21,10 @@ test('manifest scopes host access to CHZZK and Naver cookie bridging while retai
 
 test('workflow pins every third-party action and scopes write access to publishing',()=>{
   const workflow=fs.readFileSync(path.join(__dirname,'../.github/workflows/build.yml'),'utf8');
-  const uses=[...workflow.matchAll(/^\\s*- uses: ([^\\s#]+)(?:\\s+#.*)?$/gm)].map(match=>match[1]);
+  const uses=[...workflow.matchAll(/^\s*- uses: ([^\s#]+)(?:\s+#.*)?$/gm)].map(match=>match[1]);
   assert(uses.length>0);
   for(const action of uses)assert.match(action,/@[a-f0-9]{40}$/);
-  assert.match(workflow,/^permissions:\\n  contents: read$/m);
-  assert.match(workflow,/^  publish:\\n    if: github\\.ref == 'refs\\/heads\\/main'[\\s\\S]*?    permissions:\\n      contents: write/m);
+  assert.match(workflow,/^permissions:\n  contents: read$/m);
+  assert.match(workflow,/^  publish:\n    if: github\.ref == 'refs\/heads\/main'[\s\S]*?    permissions:\n      contents: write/m);
   assert.equal((workflow.match(/contents: write/g)||[]).length,1);
 });
