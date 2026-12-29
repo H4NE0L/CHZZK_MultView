@@ -7,7 +7,7 @@ globalThis.CZCookieBridge = (() => {
   const queues = new Map();
 
   function partitionKey() {
-    return {topLevelSite: \`chrome-extension://\${chrome.runtime.id}\`};
+    return {topLevelSite: 'chrome-extension://' + chrome.runtime.id};
   }
 
   function cookieDomain(cookie) {
