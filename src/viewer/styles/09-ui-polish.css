@@ -118,9 +118,6 @@
   0%,100% { text-shadow:0 0 3px rgba(255,211,102,.25); }
   50% { text-shadow:0 0 8px rgba(255,211,102,.8); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .ic-summary[data-unread="true"] .ic-summary-ticker { animation:none; }
-}
 
 /* v3.2 chat controls and compact responsive layout */
 /* 채팅 토글 및 타일 새로고침 */
@@ -135,127 +132,53 @@
 .ic-heading { min-height:48px; flex-basis:48px; padding:5px 8px; }
 .ic-summary { min-width:0; width:100%; min-height:36px; display:flex; align-items:center; overflow:hidden; cursor:pointer; font-size:13px; }
 .ic-summary-ticker { animation:ic-ticker-scroll 28s linear infinite; }
+.ic-summary[data-unread="true"] .ic-summary-ticker { animation:ic-unread-marquee 12s linear infinite,ic-unread-pulse 1.8s ease-in-out infinite; }
 @keyframes ic-ticker-scroll { 0%,8% { transform:translateX(0); } 92%,100% { transform:translateX(-12%); } }
 .important-chat-panel[data-collapsed="true"] { height:50px; }
 .mv-toolbar button, .mv-toolbar select { min-width:0; }
 
-/* 툴바 좌우 그룹 기본 배치 */
+/* 툴바: 넓은 화면은 좌·중앙·우, 좁은 화면은 좌우 두 줄 */
 .mv-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+  align-items:center;
 }
-
-.toolbar-left,
-.toolbar-right {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  min-width: 0;
-  gap: 6px;
+.toolbar-left,.toolbar-right {
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  min-width:0;
+  gap:6px;
 }
+.toolbar-left { justify-content:flex-start; }
+.toolbar-right { justify-content:flex-end; }
+.toolbar-center { min-width:0; }
 
-.toolbar-left {
-  justify-content: flex-start;
-}
-
-.toolbar-right {
-  justify-content: flex-end;
-}
-
-.toolbar-center {
-  min-width: 0;
-}
-
-/* 기본(넓은 화면) */
-.mv-toolbar {
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-}
-
-.toolbar-left,
-.toolbar-right {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  min-width: 0;
-  gap: 5px;
-}
-
-.toolbar-left  { justify-content: flex-start; }
-.toolbar-right { justify-content: safe flex-end; }
-
-/* 툴바 좌우 그룹 기본 배치 */
-.mv-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-  align-items: center;
-}
-
-.toolbar-left,
-.toolbar-right {
-  display: flex;
-  align-items: center;
-  flex-wrap: nowrap;
-  min-width: 0;
-  gap: 6px;
-}
-
-.toolbar-left {
-  justify-content: flex-start;
-}
-
-.toolbar-right {
-  justify-content: flex-end;
-}
-
-.toolbar-center {
-  min-width: 0;
-}
-
-/* 좁은 화면: 좌측과 우측을 각각 한 줄로 배치 */
-@media (max-width: 900px) {
+@media (max-width:900px) {
   .mv-toolbar {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto;
-    gap: 6px;
-    padding: 5px 8px;
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:auto auto;
+    gap:6px;
+    padding:5px 8px;
   }
-
-  .toolbar-left,
-  .toolbar-right {
-    width: 100%;
-    min-width: 0;
-    flex-wrap: nowrap;
-    justify-content: flex-start;
-    gap: 5px;
-    overflow-x: auto;
-    overflow-y: hidden;
-    scrollbar-width: none;
+  .toolbar-left,.toolbar-right {
+    width:100%;
+    min-width:0;
+    flex-wrap:nowrap;
+    justify-content:flex-start;
+    gap:5px;
+    overflow-x:auto;
+    overflow-y:hidden;
+    scrollbar-width:none;
   }
-
-  .toolbar-left::-webkit-scrollbar,
-  .toolbar-right::-webkit-scrollbar {
-    display: none;
-  }
-
-  .toolbar-left > *,
-  .toolbar-right > * {
-    flex: 0 0 auto;
-  }
-
-  .toolbar-center {
-    display: none;
-  }
-
-  .add-area {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
-  .add-area input {
-    min-width: 0;
-    width: 100%;
-  }
+  .toolbar-left::-webkit-scrollbar,.toolbar-right::-webkit-scrollbar { display:none; }
+  .toolbar-left>*,.toolbar-right>* { flex:0 0 auto; }
+  .toolbar-center { display:none; }
+  .add-area { flex:1 1 auto; min-width:0; }
+  .add-area input { min-width:0; width:100%; }
 }
-
 \n.ic-summary[data-unread="true"] .ic-summary-ticker { animation-duration:12s,1.8s; }\n
+
+@media (prefers-reduced-motion: reduce) {
+  .ic-summary-ticker,.ic-summary[data-unread="true"] .ic-summary-ticker { animation:none; }
+}
