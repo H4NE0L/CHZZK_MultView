@@ -127,15 +127,15 @@ test('service-worker entry imports local modules and routes an authorized popup 
   const f = fixture();
   const listeners = [];
   const addListener = () => {};
-  f.chrome.cookies = {get: async () => null, onChanged: {addListener}};
+  f.chrome.cookies = {get: async () => null, set: async () => null, remove: async () => null, onChanged: {addListener}};
   Object.assign(f.chrome.runtime, {onMessage: {addListener: fn => listeners.push(fn)}, onInstalled: {addListener}, onStartup: {addListener}});
   Object.assign(f.chrome.tabs, {onUpdated: {addListener}, onRemoved: {addListener}});
   f.context.importScripts = (...names) => names.forEach(name => vm.runInContext(fs.readFileSync(path.join(process.env.CZ_TEST_ROOT || path.join(__dirname,'..'), 'src/background',name),'utf8'),f.context));
   vm.runInContext(source('background/background.js'),f.context);
   const result = await new Promise(resolve => {
-    assert.equal(listeners[0]({type:'OPEN_MULTIVIEW_FROM_POPUP',initialInputs:['aaaaaa']},{id:'test'},resolve),true);
+    assert.equal(listeners[0]({type:'OPEN_MULTIVIEW_FROM_POPUP',initialInputs:['aaaaaa']},{id:'test',frameId:0,url:'chrome-extension://test/src/popup/popup.html'},resolve),true);
   });
   assert.equal(result.ok,true);
   assert(f.tabs[0].url.startsWith(f.base));
-  assert.equal(listeners[0]({type:'OPEN_MULTIVIEW_FROM_POPUP'},{id:'foreign'},() => assert.fail('unauthorized response')),undefined);
+  assert.equal(listeners[0]({type:'OPEN_MULTIVIEW_FROM_POPUP'},{id:'test',frameId:0,url:'https://chzzk.naver.com/live/aaaaaa'},() => assert.fail('unauthorized response')),undefined);
 });
