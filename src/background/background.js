@@ -1,12 +1,91 @@
 "use strict";
 (() => {
   // src/background/background.js
-  importScripts("../shared/session-store.js", "viewer-tabs.js", "../shared/recordings-store.js", "cookie-bridge.js", "message-guards.js");
+  importScripts("../shared/session-store.js", "viewer-tabs.js", "../shared/recordings-store.js");
+  var COOKIE_DEFS = [
+    {
+      name: "NID_AUT",
+      domain: ".naver.com",
+      url: "https://nid.naver.com/nidlogin.login"
+    },
+    {
+      name: "NID_SES",
+      domain: ".naver.com",
+      url: "https://nid.naver.com/nidlogin.login"
+    }
+  ];
+  var bridgeRunning = false;
+  function extensionPartitionKey() {
+    return {
+      topLevelSite: `chrome-extension://${chrome.runtime.id}`
+    };
+  }
+  function isTargetCookie(cookie) {
+    return !!cookie && COOKIE_DEFS.some(
+      (d) => d.name === cookie.name && d.domain === cookie.domain
+    );
+  }
+  function cookieDef(cookie) {
+    return COOKIE_DEFS.find(
+      (d) => d.name === cookie.name && d.domain === cookie.domain
+    );
+  }
+  async function mirrorCookie(cookie, def) {
+    if (!cookie || !def) return;
+    if (cookie.partitionKey) return;
+    const mutable = { ...cookie };
+    delete mutable.hostOnly;
+    delete mutable.session;
+    delete mutable.firstPartyDomain;
+    delete mutable.partitionKey;
+    delete mutable.storeId;
+    try {
+      await chrome.cookies.set({
+        ...mutable,
+        url: def.url,
+        secure: true,
+        sameSite: "no_restriction",
+        partitionKey: extensionPartitionKey()
+      });
+    } catch (err) {
+      console.warn("[치지직 통합관제실] partition cookie mirror failed:", err);
+    }
+  }
+  async function seedCookieBridge() {
+    for (const def of COOKIE_DEFS) {
+      try {
+        const base = await chrome.cookies.get({
+          name: def.name,
+          url: def.url
+        });
+        if (base) {
+          await mirrorCookie(base, def);
+        }
+      } catch (err) {
+        console.warn("[치지직 통합관제실] cookie seed failed:", err);
+      }
+    }
+  }
+  async function initCookieBridge() {
+    if (bridgeRunning) return;
+    bridgeRunning = true;
+    try {
+      await seedCookieBridge();
+    } finally {
+      bridgeRunning = false;
+    }
+  }
+  chrome.cookies.onChanged.addListener(async (changeInfo) => {
+    if (changeInfo.removed) return;
+    if (!isTargetCookie(changeInfo.cookie)) return;
+    const def = cookieDef(changeInfo.cookie);
+    await mirrorCookie(changeInfo.cookie, def);
+  });
   chrome.runtime.onInstalled.addListener(() => {
-    CZCookieBridge.init().catch(console.error);
+    initCookieBridge().catch(console.error);
   });
   chrome.runtime.onStartup.addListener(() => {
-    CZCookieBridge.init().catch(console.error);
+    initCookieBridge().catch(console.error);
   });
   importScripts("audible-tabs.js");
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
@@ -20,23 +99,11 @@
       return true;
     }
     if (message?.type === "OPEN_MULTIVIEW_FROM_POPUP") {
-      if (!CZMessageGuards.isExtensionPage(sender, "src/popup/popup.html")) {
-        sendResponse({ ok: false, error: "팝업 페이지에서만 멀티뷰를 열 수 있습니다." });
-        return false;
-      }
-      CZCookieBridge.init().then(() => CZViewerTabs.open(message.initialInputs, { target: message.target === "tab" ? "tab" : "window" })).then(sendResponse).catch((error) => {
-        console.error("[치지직 통합관제실] 멀티뷰 열기 실패:", error);
-        sendResponse({ ok: false, error: String(error) });
-      });
+      initCookieBridge().then(() => CZViewerTabs.open(message.initialInputs, { target: message.target === "tab" ? "tab" : "window" })).then(sendResponse).catch((error) => sendResponse({ ok: false, error: String(error) }));
       return true;
     }
     if (message?.type === "COOKIE_BRIDGE_INIT") {
-      const allowed = CZMessageGuards.isExtensionPage(sender, "src/viewer/viewer.html") || CZMessageGuards.isExtensionPage(sender, "src/popup/popup.html");
-      if (!allowed) {
-        sendResponse({ ok: false, error: "허용되지 않은 쿠키 브리지 요청입니다." });
-        return false;
-      }
-      CZCookieBridge.init().then(() => sendResponse({ ok: true })).catch((error) => sendResponse({ ok: false, error: String(error) }));
+      initCookieBridge().then(() => sendResponse({ ok: true })).catch((error) => sendResponse({ ok: false, error: String(error) }));
       return true;
     }
   });
