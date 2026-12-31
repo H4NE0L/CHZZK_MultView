@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<rect width="1600" height="900" fill="#ffffff"/>
+<g font-family="Arial,'Noto Sans KR',sans-serif" fill="#172033">
+<text x="58" y="92" font-size="48" font-weight="700">CZ 통제실</text>
+<text x="60" y="132" font-size="22" fill="#64748b">CHZZK 방송 통합관제 시스템</text>
+<rect x="650" y="48" width="380" height="76" rx="38" fill="#eaf3ff"/>
+<text x="690" y="97" font-size="34" font-weight="700" fill="#1976d2">v3.2.3</text>
+<text x="830" y="96" font-size="23" font-weight="600">개발 현황 및 로드맵</text>
+<text x="1190" y="76" font-size="23" fill="#64748b">더 안정적이고, 더 편리한</text>
+<text x="1190" y="108" font-size="23" fill="#64748b">CHZZK 멀티뷰를 위해</text>
+<line x1="55" y1="165" x2="1545" y2="165" stroke="#d8dee8" stroke-width="2"/>
+</g>
+<g font-family="Arial,'Noto Sans KR',sans-serif">
+<rect x="40" y="205" width="365" height="300" rx="20" fill="#effaf4" stroke="#8bd2ad" stroke-width="2"/>
+<text x="78" y="265" font-size="31" font-weight="700" fill="#159653">✓ 현재 구현</text>
+<text x="78" y="310" font-size="19" fill="#435466">주요 기능 정상 작동</text>
+<g font-size="21" fill="#273449"><text x="78" y="375">● 멀티뷰 (최대 9개)</text><text x="78" y="423">● 채팅 모아보기</text><text x="78" y="471">● 즐겨찾기 · 팝업</text></g>
+<rect x="425" y="205" width="365" height="300" rx="20" fill="#fff6ed" stroke="#f4b27d" stroke-width="2"/>
+<text x="463" y="265" font-size="31" font-weight="700" fill="#d96a13">! 최우선 점검</text>
+<text x="463" y="310" font-size="19" fill="#435466">안정성 확보가 최우선</text>
+<g font-size="21" fill="#273449"><text x="463" y="375">● 플레이어 및 오디오 안정성</text><text x="463" y="423">● 메인 타일 삭제 시 문제</text><text x="463" y="471">● 장시간 사용 안정성</text></g>
+<rect x="810" y="205" width="365" height="300" rx="20" fill="#eff6ff" stroke="#9bc5ff" stroke-width="2"/>
+<text x="848" y="265" font-size="31" font-weight="700" fill="#2169c7">⚙ 기능 개선</text>
+<text x="848" y="310" font-size="19" fill="#435466">사용성 및 편의성 향상</text>
+<g font-size="21" fill="#273449"><text x="848" y="375">● 레이아웃 및 UI 개선</text><text x="848" y="423">● 채팅 기능 강화</text><text x="848" y="471">● 팝업 및 진단 개선</text></g>
+<rect x="1195" y="205" width="365" height="300" rx="20" fill="#f7f1ff" stroke="#c8a8f4" stroke-width="2"/>
+<text x="1233" y="265" font-size="31" font-weight="700" fill="#7944bd">↗ 장기 계획</text>
+<text x="1233" y="310" font-size="19" fill="#435466">더 나은 경험을 위해</text>
+<g font-size="21" fill="#273449"><text x="1233" y="375">● 성능 최적화</text><text x="1233" y="423">● 신규 기능 추가</text><text x="1233" y="471">● 구조 개선 검토</text></g>
+</g>
+<rect x="40" y="545" width="1520" height="190" rx="20" fill="#ffffff" stroke="#dce2eb" stroke-width="2"/>
+<text x="75" y="595" font-family="Arial,'Noto Sans KR',sans-serif" font-size="29" font-weight="700" fill="#172033">개발 진행 흐름</text>
+<g font-family="Arial,'Noto Sans KR',sans-serif" font-weight="700" text-anchor="middle">
+<rect x="120" y="625" width="370" height="64" rx="32" fill="#26b875"/><text x="305" y="668" font-size="28" fill="#ffffff">안정화</text>
+<text x="550" y="671" font-size="40" fill="#7b8797">›</text>
+<rect x="615" y="625" width="370" height="64" rx="32" fill="#347fe0"/><text x="800" y="668" font-size="28" fill="#ffffff">기능 개선</text>
+<text x="1045" y="671" font-size="40" fill="#7b8797">›</text>
+<rect x="1110" y="625" width="370" height="64" rx="32" fill="#8956ce"/><text x="1295" y="668" font-size="28" fill="#ffffff">확장</text>
+</g>
+<g font-family="Arial,'Noto Sans KR',sans-serif" font-size="18" fill="#596579" text-anchor="middle">
+<text x="305" y="716">기존 기능 검증 및 문제 해결</text><text x="800" y="716">사용성과 기능 강화</text><text x="1295" y="716">신규 기능 및 최적화</text>
+</g>
+<rect x="40" y="765" width="1520" height="95" rx="16" fill="#f5f7fa" stroke="#e0e5ed" stroke-width="2"/>
+<g font-family="Arial,'Noto Sans KR',sans-serif" fill="#536174">
+<text x="75" y="802" font-size="17">프로젝트</text><text x="75" y="837" font-size="22" font-weight="700" fill="#172033">H4NE0L/CHZZK_MultView</text>
+<line x1="560" y1="782" x2="560" y2="842" stroke="#c4ccd8" stroke-width="2"/>
+<text x="610" y="802" font-size="17">기준 브랜치</text><text x="610" y="837" font-size="22" font-weight="700" fill="#172033">main</text>
+<line x1="875" y1="782" x2="875" y2="842" stroke="#c4ccd8" stroke-width="2"/>
+<text x="925" y="802" font-size="17">기준 버전</text><text x="925" y="837" font-size="22" font-weight="700" fill="#172033">v3.2.3</text>
+<line x1="1170" y1="782" x2="1170" y2="842" stroke="#c4ccd8" stroke-width="2"/>
+<text x="1220" y="802" font-size="17">기준 커밋일</text><text x="1220" y="837" font-size="22" font-weight="700" fill="#172033">2026.12.29 (83115e4)</text>
+</g>
+</svg>
